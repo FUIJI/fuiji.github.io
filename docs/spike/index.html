@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike: anatomy section</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Anuphan:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f3f0e9; --ink: #121212; --muted: #6b6760; --line: #d9d3c7;
+    --slab: #fbf9f4; --slab-edge: #e4ddcf; --slab-side: #d3cab8;
+    --accent: #c2410c; --glow: rgba(194, 65, 12, .18);
+  }
+  [data-theme="dark"] {
+    --paper: #09090b; --ink: #f1ece2; --muted: #8d877c; --line: #26252a;
+    --slab: #141418; --slab-edge: #24232a; --slab-side: #1b1a20;
+    --accent: #d4af37; --glow: rgba(212, 175, 55, .22);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink);
+    font: 400 16px/1.55 "Inter Tight", "Anuphan", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+    transition: background .4s, color .4s; }
+  a { color: inherit; }
+  .mono { font-family: "JetBrains Mono", "Anuphan", ui-monospace, monospace; font-size: 12px;
+    letter-spacing: .04em; text-transform: uppercase; }
+  em { font-family: "Instrument Serif", "Anuphan", serif; font-style: italic; font-weight: 400; letter-spacing: 0; }
+  /* Thai: Inter Tight has no Thai glyphs, so Thai falls through to Anuphan; it needs room for vowels and tone marks. */
+  :lang(th) { line-height: 1.75; letter-spacing: 0; }
+  .lang-tag { display: inline-block; margin-left: 10px; padding: 1px 7px; border: 1px solid var(--line);
+    border-radius: 99px; color: var(--muted); font-size: 11px; vertical-align: 2px; }
+
+  /* nav */
+  nav { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center;
+    justify-content: space-between; padding: 18px clamp(20px, 4vw, 48px);
+    background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(8px); }
+  nav .links { display: flex; gap: 28px; }
+  nav a { text-decoration: none; }
+  #theme { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 99px;
+    padding: 6px 12px; cursor: pointer; }
+
+  /* hero */
+  .hero { min-height: 100vh; display: grid; align-content: end; gap: 28px;
+    padding: 120px clamp(20px, 4vw, 48px) 56px; }
+  .hero h1 { margin: 0; font-weight: 500; font-size: clamp(44px, 7.4vw, 112px); line-height: .95;
+    letter-spacing: -.035em; max-width: 14ch; }
+  .hero h1 em { font-size: 1.08em; color: var(--accent); }
+  .proof b { color: var(--ink); }
+  .proof b::first-letter { color: var(--accent); }
+  .hero p { margin: 0; max-width: 46ch; color: var(--muted); font-size: 18px; }
+  .proof { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .proof div { padding: 18px 0 0; }
+  .proof b { display: block; font-weight: 500; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -.03em; }
+  .proof span { color: var(--muted); }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--ink); border-radius: 99px; padding: 10px 18px; text-decoration: none; }
+  .btn.solid { background: var(--ink); color: var(--paper); }
+
+  /* anatomy */
+  .anatomy-head { padding: 96px clamp(20px, 4vw, 48px) 0; display: grid;
+    grid-template-columns: 1fr 1fr; gap: 24px; border-top: 1px solid var(--line); }
+  .anatomy-head h2 { margin: 0; font-weight: 500; font-size: clamp(36px, 5vw, 72px);
+    line-height: 1; letter-spacing: -.03em; }
+  .anatomy-head p { margin: 0; color: var(--muted); max-width: 42ch; align-self: end; }
+  .anatomy { height: 520vh; position: relative; }
+  .sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+
+  .scene { position: absolute; inset: 0; display: grid; place-items: center; perspective: 2200px; }
+  .stack { --tilt: 57deg; --spin: calc(-45deg + var(--p, 0) * 12deg);
+    position: relative; width: min(34vh, 280px); height: min(34vh, 280px);
+    transform-style: preserve-3d; transform: translateY(7vh) rotateX(var(--tilt)) rotateZ(var(--spin)); }
+  .layer { position: absolute; inset: 0; transform-style: preserve-3d;
+    --gap: calc(7px + var(--explode, 0) * min(9.4vh, 76px));
+    transform: translateZ(calc((3 - var(--i)) * var(--gap) + var(--lift, 0px)));
+    transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .5s; }
+  /* Dim the drawing, never the layer: opacity on a preserve-3d element flattens it. */
+  .face svg { transition: opacity .4s; }
+  .layer.dim .face svg { opacity: .3; }
+  .layer.dim .tag span { color: color-mix(in srgb, var(--muted) 55%, var(--paper)); }
+  .layer.on { --lift: 14px; }
+  /* Layers above the active one open up like a book, so its face is in full view. */
+  .layer.above { --lift: min(15vh, 130px); }
+  .face { position: absolute; inset: 0; background: var(--slab); border: 1px solid var(--slab-edge);
+    color: var(--muted); }
+  .layer.on .face { border-color: var(--accent); color: var(--accent);
+    box-shadow: 0 0 0 6px var(--glow); }
+  .face svg { width: 100%; height: 100%; display: block; }
+  .side { position: absolute; background: var(--slab-side); }
+  .side.b { left: 0; top: 100%; width: 100%; height: 9px; transform-origin: top; transform: rotateX(-90deg); }
+  .side.l { top: 0; right: 100%; width: 9px; height: 100%; transform-origin: right; transform: rotateY(-90deg); }
+  .layer.on .side { background: var(--accent); opacity: .55; }
+
+  /* billboard label at the right-hand corner of each slab */
+  .tag { position: absolute; left: 100%; top: 100%; transform-style: preserve-3d;
+    transform: rotateZ(calc(-1 * var(--spin))) rotateX(calc(-1 * var(--tilt))); pointer-events: none; }
+  .tag span { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--muted);
+    transform: translate(10px, -50%); opacity: var(--explode, 0); }
+  .tag span::before { content: ""; width: 42px; height: 1px; background: currentColor; opacity: .6; }
+  .layer.on .tag span { color: var(--ink); }
+
+  .hud { position: absolute; left: clamp(20px, 4vw, 48px); top: 50%; transform: translateY(-50%);
+    width: min(340px, 36vw); border: 1px solid var(--line); background: color-mix(in srgb, var(--paper) 90%, transparent);
+    padding: 22px; backdrop-filter: blur(6px); }
+  .hud .row { display: flex; justify-content: space-between; color: var(--muted); }
+  .hud h3 { margin: 14px 0 6px; font-weight: 500; font-size: 30px; letter-spacing: -.02em; line-height: 1.05; }
+  .hud p { margin: 0 0 16px; color: var(--muted); }
+  .hud .tech { color: var(--accent); margin: 0 0 10px; }
+  .hud .stat { border-top: 1px solid var(--line); padding-top: 12px; }
+  .hud .stat b { display: block; font-weight: 500; font-size: 22px; color: var(--accent); }
+  .hud.intro h3 { font-size: 24px; }
+
+  .index { position: absolute; right: clamp(20px, 4vw, 48px); top: 50%; transform: translateY(-50%);
+    list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; text-align: right; }
+  .index li { color: var(--muted); transition: color .3s; }
+  .index li.on { color: var(--ink); }
+  .index li.on::after { content: " ●"; color: var(--accent); }
+  .progress { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); color: var(--muted); }
+
+  /* after */
+  .after { padding: 96px clamp(20px, 4vw, 48px) 56px; border-top: 1px solid var(--line); }
+  .after h2 { margin: 0 0 28px; font-weight: 500; font-size: clamp(32px, 4vw, 56px); letter-spacing: -.03em; }
+  .entry { display: grid; grid-template-columns: 110px 1fr auto; gap: 24px; padding: 18px 0;
+    border-top: 1px solid var(--line); }
+  .entry b { font-weight: 500; font-size: 18px; }
+  .entry p { margin: 4px 0 0; color: var(--muted); }
+  .note { color: var(--muted); margin-top: 28px; }
+
+  /* about */
+  .about { padding: 96px clamp(20px, 4vw, 48px) 40px; border-top: 1px solid var(--line); }
+  .about > h2 { margin: 0 0 40px; font-weight: 500; font-size: clamp(32px, 4vw, 56px); letter-spacing: -.03em; }
+  .lead { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 56px; align-items: end; }
+  .lead p { margin: 0; font-size: clamp(22px, 2.3vw, 32px); line-height: 1.3; letter-spacing: -.015em; }
+  .lead em { color: var(--accent); }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; color: var(--muted); }
+  .facts li { border-top: 1px solid var(--line); padding-top: 10px; }
+  .sub { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; margin-top: 88px; }
+  .sub > h3 { margin: 0; padding-top: 18px; font-weight: 500; }
+  .stamp { display: block; margin-top: 6px; color: var(--muted); text-transform: none; }
+  .path .row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 24px; padding: 18px 0;
+    border-top: 1px solid var(--line); }
+  .path .row > .mono { padding-top: 5px; }
+  .path b, .now b { font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
+  .path ul, .now ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; color: var(--muted); }
+  .path li::before, .now li::before { content: "→ "; color: var(--accent); }
+  .path li strong { color: var(--ink); font-weight: 500; }
+  .principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .principles div { border-top: 1px solid var(--line); padding: 18px 0 22px; }
+  .principles .mono { color: var(--accent); }
+  .principles b { display: block; margin: 8px 0 6px; font-weight: 500; font-size: 22px; letter-spacing: -.015em; }
+  .principles p { margin: 0; color: var(--muted); }
+  .now .row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 24px; padding: 18px 0;
+    border-top: 1px solid var(--line); }
+  .now .row > .mono { padding-top: 5px; }
+  .now ul { margin-top: 0; }
+  .contact { padding: 120px clamp(20px, 4vw, 48px) 140px; border-top: 1px solid var(--line); }
+  .contact h2 { margin: 0 0 36px; font-weight: 500; font-size: clamp(40px, 6vw, 88px); line-height: 1;
+    letter-spacing: -.035em; max-width: 15ch; }
+  .contact h2 em { color: var(--accent); }
+  .contact .links { display: flex; gap: 28px; flex-wrap: wrap; }
+
+  @media (max-width: 860px) {
+    .proof { grid-template-columns: repeat(2, 1fr); row-gap: 16px; }
+    .anatomy-head { grid-template-columns: 1fr; }
+    .index { display: none; }
+    .hud { top: auto; bottom: 20px; transform: none; width: auto; right: 20px; padding: 16px; }
+    .hud h3 { font-size: 22px; margin-top: 8px; }
+    .scene { place-items: start center; padding-top: 14vh; }
+    .tag span::before { width: 18px; }
+    .entry { grid-template-columns: 1fr; gap: 4px; }
+    .lead, .sub, .principles { grid-template-columns: 1fr; }
+    .lead { gap: 32px; }
+    .sub { margin-top: 64px; gap: 8px; }
+    .path .row, .now .row { grid-template-columns: 1fr; gap: 4px; }
+    nav .links { gap: 16px; }
+  }
+  @media (max-width: 560px) {
+    .surname { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .layer { transition: none; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <span class="mono">Jirawat<span class="surname"> Janthong</span></span>
+  <span class="links mono"><a href="#lab">Lab</a><a href="#about">About</a><a href="#anatomy">Work</a><a href="#">Résumé</a></span>
+  <button type="button" id="theme" class="mono" aria-label="Switch light or dark theme"></button>
+</nav>
+
+<header class="hero">
+  <span class="mono">Data, AI infrastructure &amp; backend platform engineer · Bangkok</span>
+  <h1>I build what sits between raw data and <em>the people who use it.</em></h1>
+  <p>Pipelines, data platforms, inference APIs and the infrastructure they run on. 3+ years shipping them to production.</p>
+  <div class="cta"><a class="btn solid" href="#">Download résumé (PDF)</a><a class="btn" href="#anatomy">See how a system comes apart ↓</a></div>
+  <div class="proof">
+    <div><b>400K+</b><span>survey images through idempotent ETL</span></div>
+    <div><b>~70%</b><span>faster spatial queries (PostGIS GiST)</span></div>
+    <div><b>~135 MB</b><span>RAM for a live streaming stack</span></div>
+    <div><b>260+</b><span>tests gating every deploy</span></div>
+  </div>
+</header>
+
+<section class="after" id="lab">
+  <h2>Lab</h2>
+  <div class="entry"><span class="mono">2026-11</span><div><b>Sample entry: Thai OCR on receipts</b><span class="mono lang-tag">EN</span><p>One line on what was tried and what came out of it.</p></div><span class="mono">repo ↗</span></div>
+  <div class="entry" lang="th"><span class="mono">2026-10</span><div><b>ตัวอย่าง: รันโมเดล 26B บน GPU ตัวเดียว ได้กี่ token ต่อวินาที</b><span class="mono lang-tag">TH</span><p>สรุปสั้นๆ ว่าลองอะไร ตั้งค่ายังไง และได้ผลออกมาเป็นยังไง</p></div><span class="mono">private</span></div>
+  <p class="note mono">Spike only: the Lab entries are placeholders. Each post keeps the language it was written in.</p>
+</section>
+
+<section class="about" id="about">
+  <h2>About</h2>
+  <div class="lead">
+    <p>I'm Jirawat, a data and AI infrastructure engineer in Bangkok. I studied geography, which taught me
+      to <em>think in scales</em> and to care how an index works. Since 2023 I've built the pipelines, data
+      platforms and inference services behind maps, documents and dashboards. Lately my focus is
+      <em>local LLMs</em>: serving them on our own GPUs and getting real throughput out of limited VRAM.</p>
+    <ul class="facts mono">
+      <li>Bangkok, Thailand</li>
+      <li>Data Engineer · Infraplus · since Jul 2023</li>
+      <li>B.Sc. Geography &amp; Geoinformatics · Kasetsart University · 2023</li>
+    </ul>
+  </div>
+
+  <div class="sub path">
+    <h3 class="mono">Path</h3>
+    <div>
+      <div class="row"><span class="mono">2023</span><div>
+        <b>B.Sc. Geography &amp; Geoinformatics, Kasetsart University</b>
+        <ul>
+          <li><strong>Think in scales.</strong> A map needs different detail at each zoom level; so do candles (1m → 5m → 1h) and vector tiles.</li>
+          <li><strong>Know how the index works.</strong> Spatial indexing from class is why a GiST index later cut query time by ~70%.</li>
+        </ul></div></div>
+      <div class="row"><span class="mono">2023 —</span><div>
+        <b>Data Engineer, Data &amp; AI Platform, Infraplus</b>
+        <ul>
+          <li><strong>Spatial.</strong> An async inference and photogrammetry platform (FastAPI, YOLO, Celery) across 13 asset classes.</li>
+          <li><strong>Platform.</strong> Medallion pipelines on Airflow with Soda Core checks; idempotent ETL for 400K+ survey images.</li>
+          <li><strong>Local AI.</strong> LLMs and Thai document OCR on multi-GPU servers with Ollama and llama.cpp.</li>
+        </ul></div></div>
+      <div class="row"><span class="mono">2026</span><div>
+        <b>stock-streaming, side project</b>
+        <ul>
+          <li><strong>Most of the work was deciding what not to run.</strong> ~2.4 GB in development, ~135 MB in production on a 1 GB VM.</li>
+        </ul></div></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3 class="mono">How I work</h3>
+    <div class="principles">
+      <div><span class="mono">01</span><b>Measure against a baseline.</b><p>After 42 outlook cards the LLM ties a naive baseline at 33.3%. The site says so.</p></div>
+      <div><span class="mono">02</span><b>Make reruns safe.</b><p>File- and record-level retries on an idempotent ETL, so 400K+ survey images can be re-run without duplicates.</p></div>
+      <div><span class="mono">03</span><b>Late data is a design decision.</b><p>A 30-second watermark decides which late trades still count; a nightly job fills the gaps.</p></div>
+      <div><span class="mono">04</span><b>Deploys should be boring.</b><p>260+ tests, and the deploy waits until the new version answers, not just any version.</p></div>
+    </div>
+  </div>
+
+  <div class="sub now">
+    <h3 class="mono">Now<span class="stamp">updated Dec 2026</span></h3>
+    <div>
+      <div class="row"><span class="mono">Building</span><ul>
+        <li>Local LLMs and Thai document OCR on our own GPUs (Ollama, llama.cpp). On-prem, so documents stay on our servers.</li>
+        <li>Moving the news triage in stock-streaming from a cloud API to a local model, scored on the same labeled set.</li>
+      </ul></div>
+      <div class="row"><span class="mono">Learning</span><ul>
+        <li>How far quantization can go before Thai extraction quality drops.</li>
+        <li>KV cache sizing, batching and speculative decoding: more tokens per GPU.</li>
+        <li>llama.cpp server vs vLLM under concurrent load.</li>
+      </ul></div>
+      <div class="row"><span class="mono">Open to</span><ul>
+        <li>Conversations about local and on-prem LLM infrastructure, and the data platforms around it. Bangkok or remote.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="anatomy-head" id="anatomy">
+  <h2>Anatomy of a <em>real-time</em> pipeline</h2>
+  <p>stock-streaming, taken apart one layer at a time. Scroll: the stack separates, then each layer explains what it does and the number that matters.</p>
+</section>
+
+<section class="anatomy" id="stage">
+  <div class="sticky">
+    <div class="scene"><div class="stack" id="stack"></div></div>
+    <aside class="hud" id="hud"></aside>
+    <ol class="index mono" id="index"></ol>
+    <div class="progress mono" id="progress"></div>
+  </div>
+</section>
+
+<footer class="contact" id="contact">
+  <h2>Running models on <em>your own hardware?</em> Let's talk.</h2>
+  <span class="links mono">
+    <a href="#">Email ↗</a>
+    <a href="https://www.linkedin.com/in/jirawat-janthong">LinkedIn ↗</a>
+    <a href="https://github.com/FUIJI">GitHub ↗</a>
+    <a href="#">Résumé (PDF) ↗</a>
+  </span>
+</footer>
+
+<script>
+  // Top of the stack = where data enters. Each layer: name, tech, what it does, the number, a face drawing.
+  const L = [
+    { name: "Sources", tech: "Alpaca WS · IEX · simulator", what: "Live US equity trades over WebSocket, or a random-walk simulator so the pipeline runs 24/7.", stat: "ms", statText: "event timestamps on every trade",
+      svg: `<circle cx="22" cy="50" r="5"/><path d="M34 34a22 22 0 0 1 0 32M42 26a33 33 0 0 1 0 48M50 18a44 44 0 0 1 0 64" fill="none"/>` },
+    { name: "Ingestion", tech: "Python · asyncio · Pydantic", what: "Normalises every feed into one Trade schema and reconnects with backoff when a socket drops.", stat: "1 schema", statText: "shared by Kafka, the API and the browser",
+      svg: `<path d="M12 22L50 50M12 50H50M12 78L50 50M50 50H88" fill="none"/><path d="M80 44l8 6-8 6" fill="none"/>` },
+    { name: "Redpanda", tech: "Kafka API", what: "trades.raw keyed by symbol, so each stock's trades stay in order within its partition.", stat: "3", statText: "partitions · acks=all",
+      svg: `<rect x="12" y="20" width="76" height="12"/><rect x="12" y="44" width="76" height="12"/><rect x="12" y="68" width="76" height="12"/><path d="M24 20v12M36 20v12M48 20v12M24 44v12M40 44v12M24 68v12M32 68v12M44 68v12M56 68v12"/>` },
+    { name: "Spark", tech: "Structured Streaming", what: "1-minute event-time windows. A late trade still lands in the right candle; one beyond the watermark is dropped.", stat: "30 s", statText: "watermark · upsert every 10 s",
+      svg: `<path d="M18 16v68M34 16v68M50 16v68M66 16v68M82 16v68" fill="none"/><rect x="50" y="16" width="16" height="68" fill="currentColor" fill-opacity=".14" stroke="none"/><path d="M10 62H90" stroke-dasharray="3 3" fill="none"/>` },
+    { name: "Storage", tech: "TimescaleDB · S3 Parquet", what: "Hypertable with continuous aggregates for the chart; closed candles go to the silver layer of the lake.", stat: "7 days", statText: "per chunk · 5m and 1h roll-ups",
+      svg: `<rect x="12" y="24" width="16" height="22"/><rect x="32" y="24" width="16" height="22"/><rect x="52" y="24" width="16" height="22"/><rect x="72" y="24" width="16" height="22"/><path d="M18 60h30l6 6v18H18zM52 60h30l6 6v18H52z" fill="none"/>` },
+    { name: "API", tech: "FastAPI · REST + WebSocket", what: "Read-only and public: candles, quotes, news. Rate-limited per IP; live trades fan out per symbol.", stat: "120/min", statText: "per IP · WebSocket caps",
+      svg: `<path d="M50 14l30 17v38L50 86 20 69V31z" fill="none"/><path d="M50 40v20M40 50h20" fill="none"/>` },
+    { name: "Dashboard", tech: "Next.js · lightweight-charts", what: "Live candles, market status, and an LLM outlook per stock that is scored against a naive baseline.", stat: "~135 MB", statText: "the whole lite stack in production",
+      svg: `<path d="M20 30v40M34 22v34M48 36v40M62 18v30M76 28v36" fill="none"/><rect x="17" y="40" width="6" height="18"/><rect x="31" y="28" width="6" height="16" fill="currentColor"/><rect x="45" y="46" width="6" height="20"/><rect x="59" y="24" width="6" height="14" fill="currentColor"/><rect x="73" y="36" width="6" height="18"/>` },
+  ];
+  const stack = document.getElementById("stack"), hud = document.getElementById("hud");
+  const index = document.getElementById("index"), progress = document.getElementById("progress");
+  const n = L.length;
+
+  L.forEach((l, i) => {
+    const el = document.createElement("div");
+    el.className = "layer";
+    el.style.setProperty("--i", i);
+    el.innerHTML = `<div class="face"><svg viewBox="0 0 100 100" stroke="currentColor" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke">${l.svg}</svg></div>
+      <div class="side b"></div><div class="side l"></div>
+      <div class="tag"><span class="mono">${String(i + 1).padStart(2, "0")} ${l.name}</span></div>`;
+    stack.appendChild(el);
+    const li = document.createElement("li");
+    li.textContent = `${String(i + 1).padStart(2, "0")} ${l.name}`;
+    index.appendChild(li);
+  });
+  // Centre the stack on screen whatever the layer count (the CSS offset assumes 7 layers: 3 above centre).
+  const layers = [...stack.children], items = [...index.children];
+
+  let last = -2;
+  let frozen = null;  // debug: a fixed progress for screenshots
+  function render() {
+    const stage = document.getElementById("stage");
+    const r = stage.getBoundingClientRect();
+    const p = frozen ?? Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    const explode = Math.min(1, p / 0.18);
+    const active = p < 0.2 ? -1 : Math.min(n - 1, Math.floor((p - 0.2) / 0.8 * n));
+    stack.style.setProperty("--p", p.toFixed(4));
+    stack.style.setProperty("--explode", explode.toFixed(4));
+    progress.textContent = active < 0 ? "scroll to separate" : `layer ${active + 1} / ${n}`;
+    if (active === last) return;
+    last = active;
+    layers.forEach((el, i) => {
+      el.classList.toggle("on", i === active);
+      el.classList.toggle("dim", active >= 0 && i !== active);
+      el.classList.toggle("above", active >= 0 && i < active);
+    });
+    items.forEach((el, i) => el.classList.toggle("on", i === active));
+    if (active < 0) {
+      hud.className = "hud intro";
+      hud.innerHTML = `<div class="row mono"><span>stock-streaming</span><span>7 layers</span></div>
+        <h3>Trades in, candles and an AI outlook out.</h3><p>Kafka and Spark in development; in production the same rules run inside the API on a free 1 GB VM.</p>`;
+    } else {
+      const l = L[active];
+      hud.className = "hud";
+      hud.innerHTML = `<div class="row mono"><span>Layer ${String(active + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}</span></div>
+        <h3>${l.name}</h3><div class="mono tech">${l.tech}</div><p>${l.what}</p><div class="stat"><b>${l.stat}</b><span class="mono">${l.statText}</span></div>`;
+    }
+  }
+  let ticking = false;
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; render(); }); } }, { passive: true });
+  addEventListener("resize", render);
+  // Debug hook for screenshots: #p=0.4 jumps to 40% of the anatomy; add &dark for the dark theme.
+  const m = location.hash.match(/p=([\d.]+)/);
+  if (location.hash.includes("dark")) document.documentElement.dataset.theme = "dark";
+  if (m) {
+    frozen = +m[1];
+    document.querySelectorAll(".hero, .anatomy-head, .after, .about, .contact").forEach(el => el.style.display = "none");
+    document.getElementById("stage").style.height = "100vh";
+  }
+  // Debug hook for screenshots: #show=about,contact keeps only those sections.
+  const only = location.hash.match(/show=([\w,]+)/);
+  if (only) {
+    const keep = only[1].split(",");
+    document.querySelectorAll("body > header, body > section, body > footer")
+      .forEach(el => { if (!keep.includes(el.id)) el.style.display = "none"; });
+  }
+  render();
+
+  const themeBtn = document.getElementById("theme");
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    themeBtn.textContent = t === "dark" ? "Light" : "Dark";
+  }
+  themeBtn.addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+  const th = location.hash.match(/theme=(\w+)/);
+  setTheme(th ? th[1] : document.documentElement.dataset.theme);
+</script>
+</body>
+</html>
