@@ -1,3 +1,0 @@
-Task 2: Ruling: global.css holds tokens, base type, nav, focus and skip link; each later section keeps its CSS in its own component (<style is:global>) — keeps every ticket PR self-contained, same cascade — cost if wrong: none
-Task 2: Ruling: the inline theme script carries id=theme-init so the test finds it; main has tabindex=-1 so the skip link moves focus — cost if wrong: none
-Task 2: Ruling: readPage parses with a happy-dom Window that never fetches files, instead of the global DOMParser (which logged stylesheet-load errors) — cost if wrong: none
