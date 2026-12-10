@@ -1,0 +1,43 @@
+---
+interface Props {
+  showLab: boolean;
+}
+
+const { showLab } = Astro.props;
+---
+<nav aria-label="Main">
+  <a class="mono" href="/">Jirawat<span class="surname"> Janthong</span></a>
+  <span class="links mono">
+    {showLab && <a href="/#lab">Lab</a>}
+    <a href="/#about">About</a>
+    <a href="/#anatomy">Work</a>
+    <a href="/resume.pdf">Résumé</a>
+  </span>
+  <!-- Hidden until the script below runs: without JS the button would do nothing. -->
+  <button id="theme-toggle" class="mono" type="button" hidden></button>
+</nav>
+
+<script>
+  const toggle = document.getElementById('theme-toggle') as HTMLButtonElement;
+  const root = document.documentElement;
+
+  // The label names the theme a click switches to; the visible word stays inside the accessible name.
+  function label(theme: string) {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    toggle.textContent = next === 'dark' ? 'Dark' : 'Light';
+    toggle.setAttribute('aria-label', `Switch to ${next} theme`);
+  }
+
+  label(root.dataset.theme ?? 'light');
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      // Storage blocked: the theme still switches for this page view.
+    }
+    label(theme);
+  });
+</script>

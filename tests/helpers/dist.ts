@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Window } from 'happy-dom';
 
 // Tests run from the repo root (npm scripts). import.meta.url is not a file: URL under happy-dom.
 const DIST = resolve(process.cwd(), 'dist');
@@ -16,7 +17,17 @@ export function readHtml(rel: string): string {
   return readFileSync(path, 'utf8');
 }
 
-/** A built page parsed into a Document. Needs the happy-dom test environment. */
+// A parser that never fetches the page's stylesheets or scripts (it would only log errors).
+const parser = new new Window({
+  settings: {
+    disableCSSFileLoading: true,
+    disableJavaScriptFileLoading: true,
+    disableJavaScriptEvaluation: true,
+    handleDisabledFileLoadingAsSuccess: true,
+  },
+}).DOMParser();
+
+/** A built page parsed into a Document. */
 export function readPage(rel: string): Document {
-  return new DOMParser().parseFromString(readHtml(rel), 'text/html');
+  return parser.parseFromString(readHtml(rel), 'text/html') as unknown as Document;
 }
