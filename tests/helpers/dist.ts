@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Window } from 'happy-dom';
 
@@ -8,6 +8,14 @@ const DIST = resolve(process.cwd(), 'dist');
 /** Absolute path of a file in the built site, e.g. distFile('resume.pdf'). */
 export function distFile(rel: string): string {
   return resolve(DIST, rel.replace(/^\/+/, ''));
+}
+
+/** Paths (relative to dist/) of every built file whose name ends with `ext`, e.g. '.html'. */
+export function listDist(ext: string): string[] {
+  if (!existsSync(DIST)) throw new Error('dist/ not found: run npm run build first');
+  return readdirSync(DIST, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith(ext))
+    .sort();
 }
 
 /** Raw HTML of a built page. Throws when the site has not been built. */

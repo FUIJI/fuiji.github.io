@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { SITE } from '../../src/data/site';
-import { readHtml, readPage } from '../helpers/dist';
+import { distFile, listDist, readHtml, readPage } from '../helpers/dist';
 
 const doc = () => readPage('index.html');
 
@@ -23,12 +24,24 @@ describe('head', () => {
     expect(doc().querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://fuiji.github.io/');
   });
 
-  test('nothing loads from another origin', () => {
-    const urls = [...doc().querySelectorAll('link[href], script[src]')].map(
-      (el) => el.getAttribute('href') ?? el.getAttribute('src') ?? '',
+});
+
+describe('no third-party requests on page load (design §3)', () => {
+  // Same-site: root-relative, a #fragment, a data: URI, or the site's own origin (canonical link).
+  const sameSite = /^(\/(?!\/)|#|data:|https:\/\/fuiji\.github\.io\/)/;
+
+  test.each(listDist('.html'))('%s loads nothing from another origin', (page) => {
+    const loaded = [...readPage(page).querySelectorAll('[src], link[href]')].map(
+      (el) => el.getAttribute('src') ?? el.getAttribute('href') ?? '',
     );
-    for (const url of urls) expect(url).toMatch(/^(\/(?!\/)|https:\/\/fuiji\.github\.io\/)/);
-    expect(readHtml('index.html')).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    for (const url of loaded) expect(url, `${page}: ${url}`).toMatch(sameSite);
+    expect(readHtml(page)).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+  });
+
+  test.each(listDist('.css'))('%s loads nothing from another origin', (sheet) => {
+    const css = readFileSync(distFile(sheet), 'utf8');
+    for (const [, url] of css.matchAll(/url\(\s*["']?([^"')]+)/g)) expect(url, `${sheet}: ${url}`).toMatch(sameSite);
+    expect(css).not.toMatch(/@import\s+(url\()?["']?https?:/);
   });
 });
 
