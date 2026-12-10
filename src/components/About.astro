@@ -1,0 +1,100 @@
+---
+---
+<section class="about" id="about">
+  <h2>About</h2>
+  <div class="lead">
+    <p>I'm Jirawat, a data and AI infrastructure engineer in Bangkok. I studied geography, which taught me
+      to <em>think in scales</em> and to care how an index works. Since 2023 I've built the pipelines, data
+      platforms and inference services behind maps, documents and dashboards. Lately my focus is
+      <em>local LLMs</em>: serving them on our own GPUs and getting real throughput out of limited VRAM.</p>
+    <ul class="facts mono">
+      <li>Bangkok, Thailand</li>
+      <li>Data Engineer · Infraplus · since Jul 2023</li>
+      <li>B.Sc. Geography &amp; Geoinformatics · Kasetsart University · 2023</li>
+    </ul>
+  </div>
+
+  <div class="sub path">
+    <h3 class="mono">Path</h3>
+    <div>
+      <div class="row"><span class="mono">2023</span><div>
+        <b>B.Sc. Geography &amp; Geoinformatics, Kasetsart University</b>
+        <ul>
+          <li><strong>Think in scales.</strong> A map needs different detail at each zoom level; so do candles (1m → 5m → 1h) and vector tiles.</li>
+          <li><strong>Know how the index works.</strong> Spatial indexing from class is why a GiST index later cut query time by ~70%.</li>
+        </ul></div></div>
+      <div class="row"><span class="mono">2023 —</span><div>
+        <b>Data Engineer, Data &amp; AI Platform, Infraplus</b>
+        <ul>
+          <li><strong>Spatial.</strong> An async inference and photogrammetry platform (FastAPI, YOLO, Celery) across 13 asset classes.</li>
+          <li><strong>Platform.</strong> Medallion pipelines on Airflow with Soda Core checks; idempotent ETL for 400K+ survey images.</li>
+          <li><strong>Local AI.</strong> LLMs and Thai document OCR on multi-GPU servers with Ollama and llama.cpp.</li>
+        </ul></div></div>
+      <div class="row"><span class="mono">2026</span><div>
+        <b>stock-streaming, side project</b>
+        <ul>
+          <li><strong>Most of the work was deciding what not to run.</strong> ~2.4 GB in development, ~135 MB in production on a 1 GB VM.</li>
+        </ul></div></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3 class="mono">How I work</h3>
+    <div class="principles">
+      <div><span class="mono">01</span><b>Measure against a baseline.</b><p>After 42 outlook cards the LLM ties a naive baseline at 33.3%. The site says so.</p></div>
+      <div><span class="mono">02</span><b>Make reruns safe.</b><p>File- and record-level retries on an idempotent ETL, so 400K+ survey images can be re-run without duplicates.</p></div>
+      <div><span class="mono">03</span><b>Late data is a design decision.</b><p>A 30-second watermark decides which late trades still count; a nightly job fills the gaps.</p></div>
+      <div><span class="mono">04</span><b>Deploys should be boring.</b><p>260+ tests, and the deploy waits until the new version answers, not just any version.</p></div>
+    </div>
+  </div>
+
+  <div class="sub now">
+    <h3 class="mono">Now<span class="stamp">updated Dec 2026</span></h3>
+    <div>
+      <div class="row"><span class="mono">Building</span><ul>
+        <li>Local LLMs and Thai document OCR on our own GPUs (Ollama, llama.cpp). On-prem, so documents stay on our servers.</li>
+        <li>Moving the news triage in stock-streaming from a cloud API to a local model, scored on the same labeled set.</li>
+      </ul></div>
+      <div class="row"><span class="mono">Learning</span><ul>
+        <li>How far quantization can go before Thai extraction quality drops.</li>
+        <li>KV cache sizing, batching and speculative decoding: more tokens per GPU.</li>
+        <li>llama.cpp server vs vLLM under concurrent load.</li>
+      </ul></div>
+      <div class="row"><span class="mono">Open to</span><ul>
+        <li>Conversations about local and on-prem LLM infrastructure, and the data platforms around it. Bangkok or remote.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about { padding: 96px var(--pad-x) 40px; border-top: 1px solid var(--line); }
+  h2 { margin: 0 0 40px; font-weight: 500; font-size: clamp(32px, 4vw, 56px); letter-spacing: -.03em; }
+  .lead { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 56px; align-items: end; }
+  .lead p { margin: 0; font-size: clamp(22px, 2.3vw, 32px); line-height: 1.3; letter-spacing: -.015em; }
+  .lead em { color: var(--accent); }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; color: var(--muted); }
+  .facts li { border-top: 1px solid var(--line); padding-top: 10px; }
+  .sub { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; margin-top: 88px; }
+  .sub > h3 { margin: 0; padding-top: 18px; font-weight: 500; }
+  .stamp { display: block; margin-top: 6px; color: var(--muted); text-transform: none; }
+  .row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 24px; padding: 18px 0; border-top: 1px solid var(--line); }
+  .row > .mono { padding-top: 5px; }
+  .path b { font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
+  .path ul, .now ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; color: var(--muted); }
+  .now ul { margin-top: 0; }
+  .path li::before, .now li::before { content: "→ "; color: var(--accent); }
+  .path li strong { color: var(--ink); font-weight: 500; }
+  .principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .principles div { border-top: 1px solid var(--line); padding: 18px 0 22px; }
+  .principles .mono { color: var(--accent); }
+  .principles b { display: block; margin: 8px 0 6px; font-weight: 500; font-size: 22px; letter-spacing: -.015em; }
+  .principles p { margin: 0; color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .lead, .sub, .principles { grid-template-columns: 1fr; }
+    .lead { gap: 32px; }
+    .sub { margin-top: 64px; gap: 8px; }
+    .row { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
