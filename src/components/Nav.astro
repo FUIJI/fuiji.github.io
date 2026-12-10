@@ -18,26 +18,23 @@ const { showLab } = Astro.props;
 </nav>
 
 <script>
+  import { nextTheme, saveTheme, toggleLabel } from '../lib/theme';
+
   const toggle = document.getElementById('theme-toggle') as HTMLButtonElement;
   const root = document.documentElement;
 
-  // The label names the theme a click switches to; the visible word stays inside the accessible name.
-  function label(theme: string) {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    toggle.textContent = next === 'dark' ? 'Dark' : 'Light';
-    toggle.setAttribute('aria-label', `Switch to ${next} theme`);
+  function render() {
+    const { text, ariaLabel } = toggleLabel(root.dataset.theme);
+    toggle.textContent = text;
+    toggle.setAttribute('aria-label', ariaLabel);
   }
 
-  label(root.dataset.theme ?? 'light');
+  render();
   toggle.hidden = false;
   toggle.addEventListener('click', () => {
-    const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    const theme = nextTheme(root.dataset.theme);
     root.dataset.theme = theme;
-    try {
-      localStorage.setItem('theme', theme);
-    } catch {
-      // Storage blocked: the theme still switches for this page view.
-    }
-    label(theme);
+    saveTheme(theme);
+    render();
   });
 </script>
