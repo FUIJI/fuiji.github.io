@@ -58,6 +58,13 @@ nav .links { display: flex; gap: 28px; margin-left: auto; }
 @media (max-width: 560px) {
   .surname { display: none; }
 }
+/* Small phones: with the Lab link, name + four links + toggle must still fit in 320px. */
+@media (max-width: 420px) {
+  nav { gap: 8px; padding-inline: 16px; }
+  nav .mono { font-size: 11px; letter-spacing: 0; }
+  nav .links { gap: 8px; }
+  #theme-toggle { padding: 5px 9px; }
+}
 @media (prefers-reduced-motion: reduce) {
   html, body { transition: none; }
 }

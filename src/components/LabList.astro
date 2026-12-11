@@ -1,0 +1,50 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatMonth } from '../lib/lab';
+
+interface Props {
+  posts: CollectionEntry<'lab'>[];
+}
+
+const { posts } = Astro.props;
+---
+<section class="lab" id="lab">
+  <h2>Lab</h2>
+  {posts.map(({ id, data }) => (
+    <div class="entry" lang={data.lang}>
+      <span class="mono month">{formatMonth(data.date)}</span>
+      <div>
+        <b><a href={`/lab/${id}/`}>{data.title}</a></b>{' '}
+        <span class="mono lang-tag">{data.lang.toUpperCase()}</span>
+        <p>{data.summary}</p>
+      </div>
+      {data.repo === 'private'
+        ? <span class="mono repo">private</span>
+        : <a class="mono repo" href={data.repo}>repo ↗</a>}
+    </div>
+  ))}
+</section>
+
+<style>
+  .lab { padding: 96px var(--pad-x) 56px; border-top: 1px solid var(--line); }
+  h2 { margin: 0 0 28px; font-weight: 500; font-size: clamp(32px, 4vw, 56px); letter-spacing: -.03em; }
+  .entry {
+    display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 24px; padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .entry b { font-weight: 500; font-size: 18px; }
+  .entry b a { text-decoration: none; }
+  .entry b a:hover { text-decoration: underline; }
+  .entry p { margin: 4px 0 0; color: var(--muted); }
+  /* Thai has no spaces between words: long titles and summaries must still wrap on a phone. */
+  .entry b, .entry p { overflow-wrap: anywhere; }
+  .lang-tag {
+    display: inline-block; margin-left: 10px; padding: 1px 7px; border: 1px solid var(--line);
+    border-radius: 99px; color: var(--muted); font-size: 11px; vertical-align: 2px;
+  }
+  .repo { white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    .entry { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  }
+</style>
