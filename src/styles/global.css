@@ -1,0 +1,63 @@
+/* Theme tokens (design §5.1). Light is the default; the inline script in Base.astro sets data-theme. */
+:root {
+  --paper: #f3f0e9; --ink: #121212; --muted: #6b6760; --line: #d9d3c7;
+  --slab: #fbf9f4; --slab-edge: #e4ddcf; --slab-side: #d3cab8;
+  --accent: #c2410c; --glow: rgba(194, 65, 12, .18);
+  --pad-x: clamp(20px, 4vw, 48px);
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --paper: #09090b; --ink: #f1ece2; --muted: #8d877c; --line: #26252a;
+  --slab: #141418; --slab-edge: #24232a; --slab-side: #1b1a20;
+  --accent: #d4af37; --glow: rgba(212, 175, 55, .22);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 72px; }
+html, body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 16px/1.55 "Inter Tight", "Anuphan", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; transition: background .4s, color .4s;
+}
+a { color: inherit; }
+h1, h2, h3 { font-weight: 500; }
+.mono {
+  font-family: "JetBrains Mono", "Anuphan", ui-monospace, monospace; font-size: 12px;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+em { font-family: "Instrument Serif", "Anuphan", serif; font-style: italic; font-weight: 400; letter-spacing: 0; }
+/* Thai: the Latin fonts have no Thai glyphs, so Thai falls through to Anuphan; it needs room for vowels and tone marks. */
+:lang(th) { line-height: 1.75; letter-spacing: 0; }
+
+/* Keyboard access */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+main:focus { outline: none; }
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 30; padding: 8px 14px;
+  background: var(--ink); color: var(--paper); text-decoration: none;
+}
+.skip-link:focus { top: 12px; }
+
+/* Nav */
+nav {
+  position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center;
+  justify-content: space-between; gap: 16px; padding: 18px var(--pad-x);
+  background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(8px);
+}
+nav a { text-decoration: none; }
+nav .links { display: flex; gap: 28px; margin-left: auto; }
+#theme-toggle {
+  background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 99px;
+  padding: 6px 12px; cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  nav .links { gap: 16px; }
+}
+@media (max-width: 560px) {
+  .surname { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html, body { transition: none; }
+}

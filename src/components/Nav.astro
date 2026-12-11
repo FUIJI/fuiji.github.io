@@ -1,0 +1,40 @@
+---
+interface Props {
+  showLab: boolean;
+}
+
+const { showLab } = Astro.props;
+---
+<nav aria-label="Main">
+  <a class="mono" href="/">Jirawat<span class="surname"> Janthong</span></a>
+  <span class="links mono">
+    {showLab && <a href="/#lab">Lab</a>}
+    <a href="/#about">About</a>
+    <a href="/#anatomy">Work</a>
+    <a href="/resume.pdf">Résumé</a>
+  </span>
+  <!-- Hidden until the script below runs: without JS the button would do nothing. -->
+  <button id="theme-toggle" class="mono" type="button" hidden></button>
+</nav>
+
+<script>
+  import { nextTheme, saveTheme, toggleLabel } from '../lib/theme';
+
+  const toggle = document.getElementById('theme-toggle') as HTMLButtonElement;
+  const root = document.documentElement;
+
+  function render() {
+    const { text, ariaLabel } = toggleLabel(root.dataset.theme);
+    toggle.textContent = text;
+    toggle.setAttribute('aria-label', ariaLabel);
+  }
+
+  render();
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    const theme = nextTheme(root.dataset.theme);
+    root.dataset.theme = theme;
+    saveTheme(theme);
+    render();
+  });
+</script>
