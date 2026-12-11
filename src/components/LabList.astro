@@ -16,6 +16,7 @@ const { posts } = Astro.props;
       <div>
         <b><a href={`/lab/${id}/`}>{data.title}</a></b>{' '}
         <span class="mono lang-tag">{data.lang.toUpperCase()}</span>
+        {data.draft && <span class="mono lang-tag draft-tag">draft</span>}
         <p>{data.summary}</p>
       </div>
       {data.repo === 'private'
@@ -43,6 +44,8 @@ const { posts } = Astro.props;
     border-radius: 99px; color: var(--muted); font-size: 11px; vertical-align: 2px;
   }
   .repo { white-space: nowrap; }
+  /* Drafts show only in `npm run dev`; the pill marks what will not ship. */
+  .draft-tag { margin-left: 6px; border-color: var(--accent); color: var(--accent); }
 
   @media (max-width: 860px) {
     .entry { grid-template-columns: minmax(0, 1fr); gap: 4px; }

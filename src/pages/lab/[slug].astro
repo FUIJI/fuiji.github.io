@@ -17,7 +17,7 @@ const { post } = Astro.props;
 const { title, date, lang, summary, repo } = post.data;
 const { Content } = await render(post);
 ---
-<Base title={`${title} · ${SITE.name}`} description={summary} showLab>
+<Base title={`${title} · ${SITE.name}`} description={summary} lang={lang} showLab>
   <article class="post" lang={lang}>
     <header>
       <h1>{title}</h1>
@@ -50,14 +50,32 @@ const { Content } = await render(post);
   .body :global(h2) { margin: 48px 0 12px; font-size: 28px; letter-spacing: -.02em; }
   .body :global(h3) { margin: 32px 0 8px; font-size: 21px; }
   .body :global(a) { color: var(--accent); }
-  .body :global(code) { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .88em; }
+  .body :global(code) { font-family: "JetBrains Mono", "Anuphan", ui-monospace, monospace; font-size: .88em; }
   /* Long lines wrap rather than scroll: no native scrollbar inside the page. */
   .body :global(pre) {
     white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px 18px; border: 1px solid var(--line);
     background: var(--slab); font-size: 14px; line-height: 1.5;
   }
-  .body :global(table) { width: 100%; border-collapse: collapse; font-size: 16px; }
-  .body :global(th), .body :global(td) { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+  /* Shiki writes both themes' colours as variables (astro.config.mjs); pick the one for the page's theme. */
+  .body :global(.astro-code), .body :global(.astro-code span) { color: var(--shiki-light); }
+  :global(html[data-theme="dark"]) .body :global(.astro-code),
+  :global(html[data-theme="dark"]) .body :global(.astro-code span) { color: var(--shiki-dark); }
+
+  /* Tables: words and numbers never break mid-way. A table wider than the screen scrolls inside
+     its wrapper (rehype-wrap-tables), with a thin scrollbar in the theme's line colour. */
+  .body :global(.table-wrap) {
+    margin: 24px 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  }
+  .body :global(table) { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .body :global(th), .body :global(td) {
+    padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
+    overflow-wrap: normal;
+  }
+  @media (max-width: 560px) {
+    .body :global(table) { font-size: 14px; }
+    .body :global(th), .body :global(td) { padding: 6px 8px; }
+    .body :global(th:first-child), .body :global(td:first-child) { padding-left: 0; }
+  }
   .body :global(img) { max-width: 100%; height: auto; }
   .body :global(blockquote) { margin: 24px 0; padding-left: 18px; border-left: 2px solid var(--accent); color: var(--muted); }
   .back { display: inline-block; margin-top: 56px; text-decoration: none; }

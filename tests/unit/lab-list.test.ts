@@ -51,6 +51,16 @@ test('a Thai post row carries lang="th" and a TH pill; an English one EN', async
   expect(en.querySelector('.lang-tag')?.textContent).toBe('EN');
 });
 
+test('a draft row (dev only) says so; a published row does not', async () => {
+  const container = await AstroContainer.create();
+  const doc = new Window().document;
+  const draft = entry('wip', { ...posts[1].data, draft: true });
+  doc.body.innerHTML = await container.renderToString(LabList, { props: { posts: [draft, posts[1]] } });
+  const [d, published] = [...doc.querySelectorAll('#lab .entry')];
+  expect(d.querySelector('.draft-tag')?.textContent).toBe('draft');
+  expect(published.querySelector('.draft-tag')).toBeNull();
+});
+
 test('repo: a link when public, the plain word "private" otherwise', async () => {
   const [th, en] = [...(await render()).querySelectorAll('#lab .entry')];
   expect(th.querySelector('.repo')?.textContent).toBe('private');
