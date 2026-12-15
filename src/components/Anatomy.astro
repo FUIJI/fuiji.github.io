@@ -1,0 +1,245 @@
+---
+import { INTRO, LAYERS } from '../data/anatomy';
+import { LINKS } from '../data/site';
+
+const pad = (k: number) => String(k).padStart(2, '0');
+---
+<section class="anatomy-head" id="anatomy">
+  <h2>Anatomy of a <em>real-time</em> pipeline</h2>
+  <p>stock-streaming, taken apart one layer at a time. Scroll: the stack separates, then each layer explains what it does and the number that matters.</p>
+</section>
+
+<!-- Static until the script adds .js: with no JavaScript or with reduced motion, the stack shows already
+     separated and the layers read as the plain list below it (design §5.6). -->
+<section class="anatomy" id="stage">
+  <div class="sticky">
+    <div class="scene" aria-hidden="true">
+      <div class="stack">
+        {LAYERS.map((l, i) => (
+          <div class="layer" style={`--i: ${i}`}>
+            <div class="face">
+              <svg viewBox="0 0 100 100" stroke="currentColor" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke" set:html={l.svg} />
+            </div>
+            <div class="side b"></div><div class="side l"></div>
+            <div class="tag"><span class="mono">{pad(i + 1)} {l.name}</span></div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <aside class="hud intro" aria-hidden="true">
+      <div class="row mono"><span class="label">{INTRO.label}</span><span class="count">{INTRO.count}</span></div>
+      <h3>{INTRO.title}</h3>
+      <div class="mono tech" hidden></div>
+      <p>{INTRO.text}</p>
+      <div class="stat" hidden><b></b><span class="mono"></span></div>
+    </aside>
+    <ol class="index mono" aria-hidden="true">
+      {LAYERS.map((l, i) => <li>{pad(i + 1)} {l.name}</li>)}
+    </ol>
+    <div class="progress mono" aria-hidden="true">scroll to separate</div>
+  </div>
+
+  <!-- The HUD's text for everyone it never reaches: no JavaScript, reduced motion, screen readers. -->
+  <div class="layer-text">
+    <p class="lead"><b>{INTRO.title}</b> {INTRO.text}</p>
+    <ol class="layer-list">
+      {LAYERS.map((l, i) => (
+        <li>
+          <span class="mono num">{pad(i + 1)}</span>
+          <div>
+            <h3>{l.name}</h3>
+            <span class="mono tech">{l.tech}</span>
+            <p>{l.what}</p>
+            <span class="stat"><b>{l.stat}</b> <span class="mono">{l.statText}</span></span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<div class="work-after">
+  <p class="work-links mono"><a href={LINKS.live}>Live dashboard ↗</a><a href={LINKS.repo}>Repo ↗</a></p>
+  <p class="also">Also: <a href={LINKS.twitterApi}>backend-twitter-api ↗</a>, a small FastAPI service for recent posts by hashtag or user from the X API v2, with input validation, error mapping, tests and CI.</p>
+</div>
+
+<script>
+  import { INTRO, LAYERS } from '../data/anatomy';
+  import { anatomyState } from '../lib/anatomy';
+
+  const stage = document.getElementById('stage');
+  // Reduced motion: never add .js, so the CSS keeps the static stack and the plain list.
+  if (stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) start(stage);
+
+  function start(stage: HTMLElement) {
+    const one = <T extends Element>(selector: string) => stage.querySelector<T>(selector)!;
+    const stack = one<HTMLElement>('.stack');
+    const layers = [...stage.querySelectorAll<HTMLElement>('.layer')];
+    const items = [...stage.querySelectorAll<HTMLElement>('.index li')];
+    const progress = one<HTMLElement>('.progress');
+    const hud = one<HTMLElement>('.hud');
+    const label = one<HTMLElement>('.hud .label');
+    const count = one<HTMLElement>('.hud .count');
+    const title = one<HTMLElement>('.hud h3');
+    const tech = one<HTMLElement>('.hud .tech');
+    const what = one<HTMLElement>('.hud p');
+    const stat = one<HTMLElement>('.hud .stat');
+    const statValue = one<HTMLElement>('.hud .stat b');
+    const statText = one<HTMLElement>('.hud .stat span');
+    const n = LAYERS.length;
+    const pad = (k: number) => String(k).padStart(2, '0');
+
+    let last = -2;
+    function render() {
+      const r = stage.getBoundingClientRect();
+      const { p, explode, active } = anatomyState(-r.top / (r.height - innerHeight), n);
+      stack.style.setProperty('--p', p.toFixed(4));
+      stack.style.setProperty('--explode', explode.toFixed(4));
+      progress.textContent = active < 0 ? 'scroll to separate' : `layer ${active + 1} / ${n}`;
+      if (active === last) return;
+      last = active;
+      layers.forEach((el, i) => {
+        el.classList.toggle('on', i === active);
+        el.classList.toggle('dim', active >= 0 && i !== active);
+        el.classList.toggle('above', active >= 0 && i < active);
+      });
+      items.forEach((el, i) => el.classList.toggle('on', i === active));
+      const l = active < 0 ? undefined : LAYERS[active];
+      hud.classList.toggle('intro', !l);
+      label.textContent = l ? `Layer ${pad(active + 1)} / ${pad(n)}` : INTRO.label;
+      count.textContent = l ? '' : INTRO.count;
+      title.textContent = l ? l.name : INTRO.title;
+      tech.hidden = !l;
+      tech.textContent = l?.tech ?? '';
+      what.textContent = l ? l.what : INTRO.text;
+      stat.hidden = !l;
+      statValue.textContent = l?.stat ?? '';
+      statText.textContent = l?.statText ?? '';
+    }
+
+    let ticking = false;
+    addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; render(); });
+    }, { passive: true });
+    addEventListener('resize', render);
+    stage.classList.add('js');
+    render();
+  }
+</script>
+
+<style>
+  .anatomy-head {
+    padding: 96px var(--pad-x) 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .anatomy-head h2 { margin: 0; font-weight: 500; font-size: clamp(36px, 5vw, 72px); line-height: 1; letter-spacing: -.03em; }
+  .anatomy-head p { margin: 0; color: var(--muted); max-width: 42ch; align-self: end; }
+
+  /* Static by default; .js (added by the script) turns on the scroll-driven stage. */
+  .anatomy { position: relative; }
+  .sticky { position: relative; height: 100vh; overflow: hidden; }
+  .js.anatomy { height: 520vh; }
+  .js .sticky { position: sticky; top: 0; }
+
+  .scene { position: absolute; inset: 0; display: grid; place-items: center; perspective: 2200px; }
+  .stack {
+    --tilt: 57deg; --spin: calc(-45deg + var(--p, 0) * 12deg);
+    position: relative; width: min(34vh, 280px); height: min(34vh, 280px);
+    transform-style: preserve-3d; transform: translateY(7vh) rotateX(var(--tilt)) rotateZ(var(--spin));
+  }
+  /* Static: already separated. Only without .js, or the stack would animate shut when the script starts. */
+  .anatomy:not(.js) .stack { --explode: 1; }
+  .layer {
+    position: absolute; inset: 0; transform-style: preserve-3d;
+    --gap: calc(7px + var(--explode, 0) * min(9.4vh, 76px));
+    transform: translateZ(calc((3 - var(--i)) * var(--gap) + var(--lift, 0px)));
+    transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .5s;
+  }
+  /* Dim the drawing, never the layer: opacity on a preserve-3d element flattens it. */
+  .face svg { transition: opacity .4s; }
+  .layer.dim .face svg { opacity: .3; }
+  .layer.dim .tag span { color: color-mix(in srgb, var(--muted) 55%, var(--paper)); }
+  .layer.on { --lift: 14px; }
+  /* Layers above the active one open up like a book, so its face is in full view. */
+  .layer.above { --lift: min(15vh, 130px); }
+  .face { position: absolute; inset: 0; background: var(--slab); border: 1px solid var(--slab-edge); color: var(--muted); }
+  .layer.on .face { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 6px var(--glow); }
+  .face svg { width: 100%; height: 100%; display: block; }
+  .side { position: absolute; background: var(--slab-side); }
+  .side.b { left: 0; top: 100%; width: 100%; height: 9px; transform-origin: top; transform: rotateX(-90deg); }
+  .side.l { top: 0; right: 100%; width: 9px; height: 100%; transform-origin: right; transform: rotateY(-90deg); }
+  .layer.on .side { background: var(--accent); opacity: .55; }
+
+  /* Billboard label at the right-hand corner of each slab. */
+  .tag {
+    position: absolute; left: 100%; top: 100%; transform-style: preserve-3d;
+    transform: rotateZ(calc(-1 * var(--spin))) rotateX(calc(-1 * var(--tilt))); pointer-events: none;
+  }
+  .tag span {
+    display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--muted);
+    transform: translate(10px, -50%); opacity: var(--explode, 0);
+  }
+  .tag span::before { content: ""; width: 42px; height: 1px; background: currentColor; opacity: .6; }
+  .layer.on .tag span { color: var(--ink); }
+
+  .hud, .index, .progress { display: none; }
+  .js .hud {
+    display: block; position: absolute; left: var(--pad-x); top: 50%; transform: translateY(-50%);
+    width: min(340px, 36vw); border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 90%, transparent); padding: 22px; backdrop-filter: blur(6px);
+  }
+  .hud .row { display: flex; justify-content: space-between; color: var(--muted); }
+  .hud h3 { margin: 14px 0 6px; font-weight: 500; font-size: 30px; letter-spacing: -.02em; line-height: 1.05; }
+  .hud p { margin: 0 0 16px; color: var(--muted); }
+  .hud .tech { color: var(--accent); margin: 0 0 10px; }
+  .hud .stat { border-top: 1px solid var(--line); padding-top: 12px; }
+  .hud .stat b { display: block; font-weight: 500; font-size: 22px; color: var(--accent); }
+  .hud.intro h3 { font-size: 24px; }
+
+  .js .index {
+    display: grid; position: absolute; right: var(--pad-x); top: 50%; transform: translateY(-50%);
+    list-style: none; margin: 0; padding: 0; gap: 10px; text-align: right;
+  }
+  .index li { color: var(--muted); transition: color .3s; }
+  .index li.on { color: var(--ink); }
+  .index li.on::after { content: " ●"; color: var(--accent); }
+  .js .progress { display: block; position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); color: var(--muted); }
+
+  /* The layers as text: shown when the stage is static, kept for screen readers when it moves. */
+  .layer-text { padding: 0 var(--pad-x) 40px; }
+  .lead { margin: 0 0 24px; max-width: 60ch; color: var(--muted); }
+  .lead b { font-weight: 500; color: var(--ink); }
+  .layer-list { list-style: none; margin: 0; padding: 0; }
+  .layer-list li {
+    display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 24px; padding: 18px 0;
+    border-top: 1px solid var(--line);
+  }
+  .layer-list .num { color: var(--muted); padding-top: 5px; }
+  .layer-list h3 { margin: 0; font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
+  .layer-list .tech { display: block; margin: 4px 0 6px; color: var(--accent); }
+  .layer-list p { margin: 0 0 8px; color: var(--muted); max-width: 60ch; }
+  .layer-list .stat { color: var(--muted); }
+  .layer-list .stat b { font-weight: 500; color: var(--ink); }
+  .js .layer-text {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+
+  .work-after { padding: 40px var(--pad-x) 96px; }
+  .work-links { display: flex; gap: 28px; flex-wrap: wrap; margin: 0; }
+  .also { margin: 16px 0 0; color: var(--muted); max-width: 60ch; }
+  .also a { color: var(--ink); }
+
+  @media (max-width: 860px) {
+    .anatomy-head { grid-template-columns: 1fr; }
+    /* The HUD moves to the bottom and already reads "Layer 04 / 07"; the progress line would sit under it. */
+    .js .index, .js .progress { display: none; }
+    .js .hud { top: auto; bottom: 20px; transform: none; width: auto; right: 20px; padding: 16px; }
+    .hud h3 { font-size: 22px; margin-top: 8px; }
+    .scene { place-items: start center; padding-top: 14vh; }
+    .tag span::before { width: 18px; }
+    .layer-list li { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
