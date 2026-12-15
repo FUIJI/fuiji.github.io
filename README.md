@@ -25,7 +25,7 @@ npm run verify     # astro check + unit tests + build + tests against the built 
 
 - Copy and section markup: `src/components/`, with names/links in `src/data/site.ts`
 - Pure logic (theme, anatomy math, lab helpers): `src/lib/`
-- Design spec and prototype: `docs/design.md`, `docs/prototype.html`
+- Design spec and prototype: `docs/design.md`, `docs/spike/index.html`
 - Tests: `tests/unit` (logic) and `tests/dist` (the built `dist/`, including every link and the sitemap)
 
 ## Deploy
