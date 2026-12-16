@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 import { existsSync, readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
-import { describe, expect, test } from 'vitest';
-import { INTRO, LAYERS } from '../../src/data/anatomy';
-import { LINKS } from '../../src/data/site';
+import { describe, expect, test, vi } from 'vitest';
+import { PROJECTS } from '../../src/data/projects';
 import { distFile, listDist, readHtml, readPage } from '../helpers/dist';
 
 const doc = () => readPage('index.html');
@@ -15,46 +14,60 @@ test('home sections run hero, lab (only with posts), about, anatomy, contact', (
   expect(ids).toEqual(['top', ...(hasLab ? ['lab'] : []), 'about', 'anatomy', 'contact']);
 });
 
-describe('anatomy stage', () => {
-  test('is rendered on the server: 7 slabs, 7 index entries, one HUD', () => {
-    expect(doc().querySelectorAll('#stage .layer')).toHaveLength(7);
-    expect(doc().querySelectorAll('#stage ol.index li')).toHaveLength(7);
-    expect(doc().querySelector('#stage aside.hud')?.getAttribute('aria-hidden')).toBe('true');
+describe('anatomy head', () => {
+  test('one heading over every project', () => {
+    expect(text(doc().querySelector('#anatomy h2'))).toBe('Anatomy of the systems I build');
+    expect(text(doc().querySelector('#anatomy h2 em'))).toBe('the systems I build');
   });
+});
 
-  test('without JavaScript, every layer is readable as text (the script adds .js)', () => {
-    expect(doc().querySelector('#stage')?.classList.contains('js')).toBe(false);
-    const items = [...doc().querySelectorAll('#stage ol.layer-list li')];
-    expect(items).toHaveLength(7);
-    items.forEach((li, i) => {
-      for (const field of ['name', 'tech', 'what', 'stat', 'statText'] as const) {
-        expect(text(li)).toContain(LAYERS[i][field]);
-      }
+describe('anatomy stage (server HTML)', () => {
+  test('one article per project, in order, each with its own slabs and index', () => {
+    const articles = [...doc().querySelectorAll('#stage article.project')];
+    expect(articles.map((a) => a.id)).toEqual(PROJECTS.map((p) => `work-${p.slug}`));
+    articles.forEach((a, k) => {
+      expect(a.querySelectorAll('.layer')).toHaveLength(PROJECTS[k].layers.length);
+      expect(a.querySelectorAll('ol.index li')).toHaveLength(PROJECTS[k].layers.length);
     });
   });
 
-  test('the intro (what runs in production) is readable outside the aria-hidden HUD', () => {
-    const readable = [...doc().querySelectorAll('#stage p')]
-      .filter((p) => !p.closest('[aria-hidden]'))
-      .map(text)
-      .join(' ');
-    expect(readable).toContain(INTRO.title);
-    expect(readable).toContain(INTRO.text);
+  test('without JavaScript, every layer of every project is readable as text', () => {
+    expect(doc().querySelector('#stage')?.classList.contains('js')).toBe(false);
+    PROJECTS.forEach((p) => {
+      const items = [...doc().querySelectorAll(`#work-${p.slug} ol.layer-list li`)];
+      expect(items).toHaveLength(p.layers.length);
+      items.forEach((li, i) => {
+        for (const field of ['name', 'tech', 'what', 'stat', 'statText'] as const) expect(text(li)).toContain(p.layers[i][field]);
+      });
+      expect(text(doc().querySelector(`#work-${p.slug} .project-name`))).toBe(p.name);
+      expect(text(doc().querySelector(`#work-${p.slug} .lead`))).toBe(`${p.intro.title} ${p.intro.text}`);
+    });
   });
 
-  test('links to the live dashboard, the repo and backend-twitter-api below the stage', () => {
-    const links = [...doc().querySelectorAll('.work-links a, .also a')].map((a) => [text(a), a.getAttribute('href')]);
-    expect(links).toEqual([
-      ['Live dashboard ↗', LINKS.live],
-      ['Repo ↗', LINKS.repo],
-      ['backend-twitter-api ↗', LINKS.twitterApi],
-    ]);
-    expect(text(doc().querySelector('.also'))).toContain('a small FastAPI service for recent posts by hashtag or user');
+  test('every project links to its repo, and to its live demo where there is one', () => {
+    PROJECTS.forEach((p) => {
+      const links = [...doc().querySelectorAll(`#work-${p.slug} .work-links a`)].map((a) => [text(a), a.getAttribute('href')]);
+      expect(links).toEqual([...(p.live ? [[`${p.live.label} ↗`, p.live.href]] : []), ['Repo ↗', p.repo]]);
+    });
+  });
+
+  test('the switcher has one tab per project and starts hidden', () => {
+    const switcher = doc().querySelector('#stage .switcher');
+    expect(switcher?.hasAttribute('hidden')).toBe(true);
+    const tabs = [...doc().querySelectorAll('#stage [role=tab]')];
+    expect(tabs.map((t) => t.getAttribute('aria-controls'))).toEqual(PROJECTS.map((p) => `work-${p.slug}`));
+    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(PROJECTS.map((_, k) => String(k === 0)));
+  });
+
+  test('the old one-line project list is gone', () => {
+    expect(doc().querySelector('.also')).toBeNull();
   });
 });
 
 // Runs the page's built module scripts against the built HTML, with the stage scrolled to progress `p`.
-function runScripts(p: number, { reducedMotion = false } = {}) {
+// `top` overrides the stage's viewport top (for the jump-to-stage-start test); `scrollY` is the
+// page's scroll position the script reads when it calls scrollTo.
+function runScripts(p: number, { reducedMotion = false, scrollY = 0, top }: { reducedMotion?: boolean; scrollY?: number; top?: number } = {}) {
   const vh = 800;
   const win = new Window({
     innerWidth: 1280, innerHeight: vh,
@@ -65,18 +78,45 @@ function runScripts(p: number, { reducedMotion = false } = {}) {
   document.write(readHtml('index.html'));
   const stage = document.getElementById('stage')!;
   const height = 5.2 * vh;
-  stage.getBoundingClientRect = () => ({ top: -p * (height - vh), height }) as DOMRect;
+  let stageTop = top ?? -p * (height - vh);
+  stage.getBoundingClientRect = () => ({ top: stageTop, height }) as DOMRect;
+  const listeners: Record<string, (e?: Event) => void> = {};
+  const scrollTo = vi.fn();
   const sources = [...document.querySelectorAll('script[type="module"][src]')].map((s) => s.getAttribute('src')!);
   expect(sources.length).toBeGreaterThan(0);
   for (const src of sources) {
     const code = readFileSync(distFile(src), 'utf8');
-    new Function('document', 'matchMedia', 'addEventListener', 'requestAnimationFrame', 'innerHeight', code)(
-      document, () => ({ matches: reducedMotion }), () => {}, () => 0, vh,
+    new Function('document', 'matchMedia', 'addEventListener', 'requestAnimationFrame', 'innerHeight', 'scrollY', 'scrollTo', code)(
+      document,
+      () => ({ matches: reducedMotion }),
+      (type: string, fn: (e?: Event) => void) => { listeners[type] = fn; },
+      (cb: () => void) => { cb(); return 0; },
+      vh, scrollY, scrollTo,
     );
   }
+  const first = () => stage.querySelector('#work-stock-streaming')!;
   const hud = (selector: string) => text(stage.querySelector(`.hud ${selector}`));
-  const classes = (selector: string) => [...stage.querySelectorAll(selector)].map((el) => [...el.classList].filter((c) => c !== 'layer').sort().join(' '));
-  return { stage, hud, classes, explode: (stage.querySelector('.stack') as HTMLElement).style.getPropertyValue('--explode') };
+  const classes = (selector: string) => [...first().querySelectorAll(selector)].map((el) => [...el.classList].filter((c) => c !== 'layer').sort().join(' '));
+  // happy-dom's event classes don't satisfy lib.dom's `Event`; the script under test only reads the fields we set.
+  const asDom = (e: unknown) => e as unknown as Event;
+  const click = (selector: string) => { (stage.querySelector(selector)! as HTMLElement).click(); };
+  const key = (selector: string, k: string) => stage.querySelector(selector)!.dispatchEvent(asDom(new win.KeyboardEvent('keydown', { key: k, bubbles: true })));
+  const swipe = (x0: number, y0: number, x1: number, y1: number) => {
+    const sticky = stage.querySelector('.sticky')!;
+    sticky.dispatchEvent(asDom(new win.MouseEvent('pointerdown', { clientX: x0, clientY: y0, bubbles: true })));
+    sticky.dispatchEvent(asDom(new win.MouseEvent('pointerup', { clientX: x1, clientY: y1, bubbles: true })));
+  };
+  const wheel = (dx: number, dy: number) => {
+    const e = new win.WheelEvent('wheel', { deltaX: dx, deltaY: dy, bubbles: true, cancelable: true });
+    stage.dispatchEvent(asDom(e));
+    return e;
+  };
+  const setProgress = (q: number) => { stageTop = -q * (height - vh); listeners.scroll?.(); };
+  return {
+    stage, hud, classes, explode: (first().querySelector('.stack') as HTMLElement).style.getPropertyValue('--explode'),
+    click, key, swipe, wheel, setProgress, scrollTo,
+    activeElement: () => stage.ownerDocument!.activeElement,
+  };
 }
 
 describe('anatomy script (built)', () => {
@@ -85,8 +125,8 @@ describe('anatomy script (built)', () => {
     expect(stage.classList.contains('js')).toBe(true);
     expect(hud('.label')).toBe('Layer 04 / 07');
     expect(hud('h3')).toBe('Spark');
-    expect(hud('.tech')).toBe(LAYERS[3].tech);
-    expect(hud('.stat b')).toBe(LAYERS[3].stat);
+    expect(hud('.tech')).toBe(PROJECTS[0].layers[3].tech);
+    expect(hud('.stat b')).toBe(PROJECTS[0].layers[3].stat);
     expect(explode).toBe('1.0000');
     expect(classes('.layer')).toEqual(['above dim', 'above dim', 'above dim', 'on', 'dim', 'dim', 'dim']);
     expect(classes('.index li')).toEqual(['', '', '', 'on', '', '', '']);
@@ -96,8 +136,8 @@ describe('anatomy script (built)', () => {
   test('before 20% the HUD is the intro and the stack starts closed', () => {
     const { stage, hud, classes, explode } = runScripts(0);
     expect(stage.querySelector('.hud')?.classList.contains('intro')).toBe(true);
-    expect(hud('.label')).toBe(INTRO.label);
-    expect(hud('h3')).toBe(INTRO.title);
+    expect(hud('.label')).toBe(PROJECTS[0].intro.label);
+    expect(hud('h3')).toBe(PROJECTS[0].intro.title);
     expect((stage.querySelector('.hud .tech') as HTMLElement).hidden).toBe(true);
     expect(explode).toBe('0.0000');
     expect(classes('.layer').every((c) => c === '')).toBe(true);
@@ -107,6 +147,103 @@ describe('anatomy script (built)', () => {
     const { stage, explode } = runScripts(0.57, { reducedMotion: true });
     expect(stage.classList.contains('js')).toBe(false);
     expect(explode).toBe('');
+  });
+});
+
+describe('switching projects (built script)', () => {
+  test('next switches to backend-twitter-api: tab, panel, HUD and height', () => {
+    const { stage, hud, click } = runScripts(0);
+    click('.switcher .next');
+    expect(stage.querySelector('#tab-backend-twitter-api')?.getAttribute('aria-selected')).toBe('true');
+    expect(stage.querySelector('#work-backend-twitter-api')?.classList.contains('on')).toBe(true);
+    expect(hud('.label')).toBe('backend-twitter-api');
+    expect(hud('h3')).toBe(PROJECTS[1].intro.title);
+    expect(stage.style.getPropertyValue('--layers')).toBe('6');
+    expect([...stage.querySelectorAll('.project-links:not([hidden])')].map((e) => e.getAttribute('data-project'))).toEqual(['backend-twitter-api']);
+    expect((stage.querySelector('.switcher .next') as HTMLButtonElement).disabled).toBe(true);
+    expect((stage.querySelector('.switcher .prev') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test('inactive projects are inert', () => {
+    const { stage, click } = runScripts(0);
+    expect(stage.querySelector('#work-backend-twitter-api')?.hasAttribute('inert')).toBe(true);
+    click('.switcher .next');
+    expect(stage.querySelector('#work-stock-streaming')?.hasAttribute('inert')).toBe(true);
+    expect(stage.querySelector('#work-backend-twitter-api')?.hasAttribute('inert')).toBe(false);
+  });
+
+  test('rapid switches leave exactly one active project', () => {
+    const { stage, click } = runScripts(0);
+    click('.switcher .next'); click('.switcher .next'); click('.switcher .prev'); click('.switcher .next');
+    expect([...stage.querySelectorAll('article.project.on')].map((a) => a.id)).toEqual(['work-backend-twitter-api']);
+  });
+
+  test('jumps to the stage start after the height changes, only when inside the stage', () => {
+    const inside = runScripts(0.6, { scrollY: 4000, top: -1500 });
+    inside.click('.switcher .next');
+    expect(inside.scrollTo).toHaveBeenCalledWith({ top: 2500, behavior: 'instant' });
+    const before = runScripts(0, { scrollY: 1000, top: 300 });
+    before.click('.switcher .next');
+    expect(before.scrollTo).not.toHaveBeenCalled();
+  });
+
+  test('after switching, the last layer reads 06 / 06', () => {
+    const { hud, click, setProgress } = runScripts(0);
+    click('.switcher .next');
+    setProgress(0.999);
+    expect(hud('.label')).toBe('Layer 06 / 06');
+    expect(hud('h3')).toBe('Tests & CI');
+  });
+
+  test('switching drives the active article\'s stack, not the first project\'s', () => {
+    const { stage, click, setProgress } = runScripts(0);
+    click('.switcher .next');
+    setProgress(0.57);
+    const active = stage.querySelector('#work-backend-twitter-api')!;
+    expect([...active.querySelectorAll('.layer')].filter((l) => l.classList.contains('on'))).toHaveLength(1);
+    expect((active.querySelector('.stack') as HTMLElement).style.getPropertyValue('--explode')).toBe('1.0000');
+    expect([...stage.querySelectorAll('#work-stock-streaming .layer.on')]).toHaveLength(0);
+  });
+
+  test('the active scene carries no stale slide class after switching back and forth', () => {
+    const { stage, click } = runScripts(0);
+    click('.switcher .next');
+    click('.switcher .prev');
+    click('.switcher .next');
+    const scene = stage.querySelector('#work-backend-twitter-api .scene')!;
+    expect(scene.classList.contains('slide-out-left')).toBe(false);
+    expect(scene.classList.contains('slide-out-right')).toBe(false);
+    expect(scene.classList.contains('slide-in-from-right')).toBe(false);
+  });
+
+  test('on the last layer of stock-streaming, next reads "Next: backend-twitter-api"', () => {
+    const { stage } = runScripts(0.999);
+    expect(stage.querySelector('.switcher .next')?.classList.contains('ready')).toBe(true);
+    expect(text(stage.querySelector('.next-label'))).toBe('Next: backend-twitter-api');
+  });
+
+  test('ArrowRight in the tab list selects and focuses the next tab', () => {
+    const { stage, key, activeElement } = runScripts(0);
+    key('#tab-stock-streaming', 'ArrowRight');
+    expect(stage.querySelector('#tab-backend-twitter-api')?.getAttribute('aria-selected')).toBe('true');
+    expect(activeElement()?.id).toBe('tab-backend-twitter-api');
+  });
+
+  test('a sideways swipe switches; a mostly vertical one does not', () => {
+    const vertical = runScripts(0);
+    vertical.swipe(300, 400, 240, 460);
+    expect(vertical.stage.querySelector('#work-stock-streaming')?.classList.contains('on')).toBe(true);
+    const sideways = runScripts(0);
+    sideways.swipe(300, 400, 200, 410);
+    expect(sideways.stage.querySelector('#work-backend-twitter-api')?.classList.contains('on')).toBe(true);
+  });
+
+  test('a sideways trackpad swipe switches once and is kept from the browser; vertical wheel is not', () => {
+    const { stage, wheel } = runScripts(0);
+    const events = [wheel(50, 0), wheel(50, 0), wheel(50, 0)];
+    expect(events.every((e) => e.defaultPrevented)).toBe(true);
+    expect(stage.querySelector('#work-backend-twitter-api')?.classList.contains('on')).toBe(true);
+    expect(wheel(0, 80).defaultPrevented).toBe(false);
   });
 });
 
