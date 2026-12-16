@@ -2,7 +2,7 @@
 import { EMAIL, LINKS } from '../data/site';
 ---
 <footer class="contact" id="contact">
-  <h2>Running models on <em>your own hardware?</em> Let's talk.</h2>
+  <h2 class="mono">Contact</h2>
   <span class="links mono">
     <!-- No href in the HTML: the script below builds the mailto: link, so simple scrapers miss the address. -->
     <a id="email-link" data-user={EMAIL.user} data-domain={EMAIL.domain}>{EMAIL.user} [at] {EMAIL.domain}</a>
@@ -23,12 +23,8 @@ import { EMAIL, LINKS } from '../data/site';
 </script>
 
 <style>
-  .contact { padding: 120px var(--pad-x) 140px; border-top: 1px solid var(--line); }
-  h2 {
-    margin: 0 0 36px; font-weight: 500; font-size: clamp(40px, 6vw, 88px); line-height: 1;
-    letter-spacing: -.035em; max-width: 15ch;
-  }
-  h2 em { color: var(--accent); }
+  .contact { padding: 64px var(--pad-x) 80px; border-top: 1px solid var(--line); }
+  h2 { margin: 0 0 20px; color: var(--muted); }
   .links { display: flex; gap: 28px; flex-wrap: wrap; }
   /* The address is typed lowercase; the label style must not uppercase it. */
   #email-link { text-transform: none; }
