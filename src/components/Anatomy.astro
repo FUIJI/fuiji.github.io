@@ -286,6 +286,8 @@ const pad = (k: number) => String(k).padStart(2, '0');
   .js .switcher:not([hidden]) {
     display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px;
     padding: 76px var(--pad-x) 4px;
+    /* The .scene is position:absolute inset:0 and would otherwise paint over the switcher and eat its clicks. */
+    position: relative; z-index: 10;
   }
   .switcher button {
     background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 99px;
