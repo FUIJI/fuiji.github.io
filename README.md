@@ -1,8 +1,8 @@
 # fuiji.github.io
 
-Personal site: hero, About, a Lab post archive and the stock-streaming pipeline anatomy.
+Personal site: hero, About, a Lab post archive and the anatomy of my projects.
 Astro 7 + GitHub Pages. No tracking, no third-party requests, all fonts local (`@fontsource`).
-JavaScript is limited to the theme toggle and building the mailto link out of two parts.
+JavaScript is limited to the theme toggle, building the mailto link out of two parts, and switching between projects.
 
 ## Run
 
@@ -21,10 +21,18 @@ npm run verify     # astro check + unit tests + build + tests against the built 
 3. Open a PR. `draft: true` posts show only in `npm run dev` and never ship; the template itself stays a draft.
 4. With no published post the whole Lab section and its nav link are hidden, so an empty archive is impossible.
 
+## Add a project
+
+1. The repo must be public under the `FUIJI` account.
+2. Copy an existing file in `src/data/projects/` and fill it in: layers go top-first (where data or requests enter), 3–8 of them, every number taken from the repo or its README.
+3. Add it to `PROJECTS` in `src/data/projects/index.ts`, in the order it should appear.
+4. Open a PR. `npm run verify` enforces the rules (repo URL, slug, layer count, filled fields, plain-SVG drawings).
+
 ## Where things live
 
 - Copy and section markup: `src/components/`, with names/links in `src/data/site.ts`
-- Pure logic (theme, anatomy math, lab helpers): `src/lib/`
+- Project data: `src/data/projects/` (one file per project; `index.ts` sets the page order)
+- Pure logic (theme, anatomy math, carousel helpers, lab helpers): `src/lib/`
 - Design spec and prototype: `docs/design.md`, `docs/spike/index.html`
 - Tests: `tests/unit` (logic) and `tests/dist` (the built `dist/`, including every link and the sitemap)
 

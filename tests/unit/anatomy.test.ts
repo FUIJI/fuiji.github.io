@@ -1,5 +1,4 @@
 import { expect, test } from 'vitest';
-import { INTRO, LAYERS } from '../../src/data/anatomy';
 import { anatomyState } from '../../src/lib/anatomy';
 
 test('clamps and maps progress', () => {
@@ -20,15 +19,4 @@ test('each layer gets an equal share of the scroll after the first 20%', () => {
     expect(anatomyState(start + 1e-9, 7).active).toBe(k);
     if (k > 0) expect(anatomyState(start - 1e-9, 7).active).toBe(k - 1);
   }
-});
-
-test('seven layers, top to bottom, no empty field', () => {
-  expect(LAYERS.map((l) => l.name)).toEqual(['Sources', 'Ingestion', 'Redpanda', 'Spark', 'Storage', 'API', 'Dashboard']);
-  for (const l of LAYERS) for (const v of Object.values(l)) expect(v.trim()).not.toBe('');
-});
-
-test('the intro card counts the layers it introduces', () => {
-  expect(INTRO.label).toBe('stock-streaming');
-  expect(INTRO.count).toBe(`${LAYERS.length} layers`);
-  expect(INTRO.title).toBe('Trades in, candles and an AI outlook out.');
 });

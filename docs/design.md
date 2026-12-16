@@ -28,8 +28,8 @@ A personal site that presents Jirawat's résumé, project work and experiments.
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
-- An editorial site with one centerpiece: an exploded "anatomy" of the stock-streaming pipeline that
-  comes apart as you scroll.
+- An editorial site with one centerpiece: an exploded "anatomy" of each featured project that comes
+  apart as you scroll, one project at a time.
 - Lab: posts written in Markdown/MDX. Each post is in English or Thai and is tagged with its language.
 - About: bio, Path, How I work, Now (currently focused on local LLMs).
 - Light and dark themes.
@@ -40,7 +40,8 @@ A personal site that presents Jirawat's résumé, project work and experiments.
 **Non-goals (for launch)**
 - A Thai translation of the whole site (`/th`). The structure should allow it later without a rewrite.
 - Comments, newsletter, analytics, a CMS, site search, RSS.
-- An anatomy for a second project. Two at most, ever.
+- Projects without a public repo; a link that opens a given project; wrapping from the last project to
+  the first.
 - Anything that needs a server.
 
 **Anti-goals (a failure even if it works)**
@@ -239,28 +240,65 @@ The copy is approved as it stands in the prototype; the owner approved it on 202
 
 ### 5.6 Work: the anatomy
 
-**Port the prototype's anatomy behaviour as it is**
-- A sticky stage 520vh tall.
+**Port the prototype's anatomy behaviour as it is** — now per project
+- A sticky stage; its height follows the active project: `100vh + layers × 60vh` (stock-streaming's
+  7 layers give 520vh).
 - A CSS 3D stack: `rotateX(57deg) rotateZ(-45deg + p·12deg)`, with each layer pushed out along Z.
-- 7 layers, each with its own SVG face drawing.
+- Each project has its own layer count; every layer has its own SVG face drawing.
 - A HUD card for the active layer, an index of layers on the right, and a progress line.
 - Layers above the active one lift away so its face shows.
 - Only the drawings are dimmed, never the layers: opacity on a preserve-3d element flattens it.
 - Vanilla JS in an Astro component; no UI framework.
 
-**Decisions**
-- Layer data (name, tech, what it does, stat, SVG) lives in a data file, so text edits never touch the
-  logic.
-- The 7 layer descriptions are rendered as HTML in the page, and JS turns them into the HUD. With no JS,
-  and for search engines, the text is still readable.
-- With `prefers-reduced-motion`, show the stack already separated and still, with the descriptions as a
-  plain list.
-- Below the anatomy, link to the live demo and the code: "Live dashboard ↗"
-  (`https://stock-streaming.vercel.app`) and "Repo ↗" (`github.com/FUIJI/stock-streaming`).
-  - Both are already public in that repo's README.
-  - The hero stays as it is.
-  - Before launch, check that the live link loads.
-- Then one line for `backend-twitter-api` (public repo) with its link. No other project list at launch.
+**Heading**
+- Over all projects: "Anatomy of *the systems I build*". Sub line: "Each project taken apart one layer
+  at a time. Scroll and the stack separates; swipe sideways or use the arrows for the next project."
+- The nav link "Work" and the hero button still go to `#anatomy`.
+
+**Switching projects**
+- A switcher bar at the top of the sticky stage, below the fixed nav: a previous button, one tab per
+  project ("01 stock-streaming", "02 backend-twitter-api"), a next button, and the active project's
+  links ("Repo ↗", plus "Live dashboard ↗" where there is one).
+- The tabs follow the ARIA tabs pattern; ←/→ move between tabs when focus is in the tab list.
+- Previous is disabled on the first project, next on the last.
+- On narrow screens (≤560px) the tabs collapse to "01 / 02 · name"; no horizontal overflow at 320px.
+- Touch: a sideways swipe of at least 48px with |dx| > 1.5·|dy| switches; vertical scrolling stays
+  native (`touch-action: pan-y` on the stage).
+- Trackpad: sideways wheel deltas add up past a threshold, one switch per gesture plus a short
+  cooldown; sideways wheel events over the stage call `preventDefault`; vertical wheel is never blocked.
+- What a switch does: the outgoing stack slides out toward the side it left by, the incoming one in
+  from the other side (about 450ms); the stage takes the new project's height; if the reader is inside
+  the stage the page jumps to the start of it, so the new project opens on its intro card; the HUD,
+  index, progress and links switch.
+- On the last layer of any project but the last, the next button is highlighted and shows
+  "Next: <name>".
+
+**Static view**
+- With no JS, or under `prefers-reduced-motion`: every project renders one after another — its name,
+  its stack already separated and still, its intro, its layer list and its links. The switcher is not
+  shown.
+
+**Project data**
+- One file per project in `src/data/projects/`, plus an ordered list in `src/data/projects/index.ts`.
+  Each holds `slug`, `name`, `repo`, an optional `live` link, the intro card (label, count, title,
+  text) and the layers (name, tech, what, stat, statText, svg).
+- Rules a test enforces: `repo` is `https://github.com/FUIJI/<name>` (checked public before the PR);
+  `slug` is lowercase-hyphen and unique; 3–8 layers, every field filled; the intro count matches the
+  layer count.
+- Adding a project costs one data file, one line in the list and one PR.
+
+**backend-twitter-api** (from its README and code; the owner re-reads before merge)
+
+| # | Name | Tech | What | Stat | Stat text |
+|---|---|---|---|---|---|
+| 1 | Request | FastAPI · two GET endpoints | Recent tweets for a hashtag or a user, plus /health. Each endpoint bounds its limit. | 10–100 | limit for hashtags · 5–100 for users |
+| 2 | Validation | Path and Query rules | A hashtag holds only word characters, Thai included, so it cannot change the search query; usernames follow X's 1–15 rule. | 422 | before X is ever called |
+| 3 | Service | TwitterService · Pydantic | Strips # and @ and builds every tweet in one flat JSON shape. | 1 shape | account, date, hashtags, counts, text |
+| 4 | X client | httpx · lifespan · Depends | One HTTP client for the app's lifetime, injected, so tests swap in a fake without a token. | 0 SDKs | two GETs don't need one |
+| 5 | Error mapping | Exception handlers | The one place errors become HTTP answers: an unknown user is a 404, X's rate limit a 429 with Retry-After. | 404 · 429 · 502 | instead of a generic 500 |
+| 6 | Tests & CI | pytest · MockTransport · Actions | Tests never call X: the client runs against httpx.MockTransport, the routes against a fake service. | 0 | calls to X in the test suite |
+
+- Links: "Repo ↗" `https://github.com/FUIJI/backend-twitter-api`. No live link.
 
 ### 5.7 Contact
 

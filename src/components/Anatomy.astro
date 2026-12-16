@@ -1,81 +1,110 @@
 ---
-import { INTRO, LAYERS } from '../data/anatomy';
-import { LINKS } from '../data/site';
+import { PROJECTS } from '../data/projects';
 
 const pad = (k: number) => String(k).padStart(2, '0');
 ---
 <section class="anatomy-head" id="anatomy">
-  <h2>Anatomy of a <em>real-time</em> pipeline</h2>
-  <p>stock-streaming, taken apart one layer at a time. Scroll: the stack separates, then each layer explains what it does and the number that matters.</p>
+  <h2>Anatomy of <em>the systems I build</em></h2>
+  <p>Each project taken apart one layer at a time. Scroll and the stack separates; swipe sideways or use the arrows for the next project.</p>
 </section>
 
-<!-- Static until the script adds .js: with no JavaScript or with reduced motion, the stack shows already
-     separated and the layers read as the plain list below it (design §5.6). -->
-<section class="anatomy" id="stage">
+<!-- Static until the script adds .js: with no JavaScript or with reduced motion, every project flows
+     down the page, its stack already separated, and its layers read as the plain list (design §5.6). -->
+<section class="anatomy" id="stage" style={`--layers: ${PROJECTS[0].layers.length}`}>
   <div class="sticky">
-    <div class="scene" aria-hidden="true">
-      <div class="stack">
-        {LAYERS.map((l, i) => (
-          <div class="layer" style={`--i: ${i}`}>
-            <div class="face">
-              <svg viewBox="0 0 100 100" stroke="currentColor" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke" set:html={l.svg} />
-            </div>
-            <div class="side b"></div><div class="side l"></div>
-            <div class="tag"><span class="mono">{pad(i + 1)} {l.name}</span></div>
-          </div>
+    <div class="switcher" hidden>
+      <button class="prev mono" type="button" aria-label="Previous project">←</button>
+      <div class="tabs" role="tablist" aria-label="Projects">
+        {PROJECTS.map((p, k) => (
+          <button id={`tab-${p.slug}`} class="tab mono" type="button" role="tab"
+            aria-controls={`work-${p.slug}`} aria-selected={k === 0} tabindex={k === 0 ? 0 : -1}>
+            <span class="num">{pad(k + 1)}</span><span class="name">{p.name}</span>
+          </button>
         ))}
       </div>
+      <button class="next mono" type="button" aria-label="Next project">→<span class="next-label"></span></button>
+      <span class="active-name" aria-hidden="true">{PROJECTS[0].name}</span>
+      {PROJECTS.map((p, k) => (
+        <span class="project-links mono" data-project={p.slug} hidden={k === 0 ? undefined : true}>
+          {p.live ? <a href={p.live.href}>{p.live.label} ↗</a> : null}
+          <a href={p.repo}>Repo ↗</a>
+        </span>
+      ))}
     </div>
+
+    {PROJECTS.map((p) => (
+      <article class="project" id={`work-${p.slug}`} data-layers={p.layers.length}>
+        <h3 class="project-name">{p.name}</h3>
+        <div class="scene" aria-hidden="true">
+          <div class="stack">
+            {p.layers.map((l, i) => (
+              <div class="layer" style={`--i: ${i}`}>
+                <div class="face">
+                  <svg viewBox="0 0 100 100" stroke="currentColor" stroke-width="1.4" fill="none" vector-effect="non-scaling-stroke" set:html={l.svg} />
+                </div>
+                <div class="side b"></div><div class="side l"></div>
+                <div class="tag"><span class="mono">{pad(i + 1)} {l.name}</span></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <ol class="index mono" aria-hidden="true">
+          {p.layers.map((l, i) => <li>{pad(i + 1)} {l.name}</li>)}
+        </ol>
+        <div class="project-text">
+          <p class="lead"><b>{p.intro.title}</b> {p.intro.text}</p>
+          <ol class="layer-list">
+            {p.layers.map((l, i) => (
+              <li>
+                <span class="mono num">{pad(i + 1)}</span>
+                <div>
+                  <h4>{l.name}</h4>
+                  <span class="mono tech">{l.tech}</span>
+                  <p>{l.what}</p>
+                  <span class="stat"><b>{l.stat}</b> <span class="mono">{l.statText}</span></span>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p class="work-links mono">
+            {p.live ? <a href={p.live.href}>{p.live.label} ↗</a> : null}
+            <a href={p.repo}>Repo ↗</a>
+          </p>
+        </div>
+      </article>
+    ))}
+
     <aside class="hud intro" aria-hidden="true">
-      <div class="row mono"><span class="label">{INTRO.label}</span><span class="count">{INTRO.count}</span></div>
-      <h3>{INTRO.title}</h3>
+      <div class="row mono"><span class="label">{PROJECTS[0].intro.label}</span><span class="count">{PROJECTS[0].intro.count}</span></div>
+      <h3>{PROJECTS[0].intro.title}</h3>
       <div class="mono tech" hidden></div>
-      <p>{INTRO.text}</p>
+      <p>{PROJECTS[0].intro.text}</p>
       <div class="stat" hidden><b></b><span class="mono"></span></div>
     </aside>
-    <ol class="index mono" aria-hidden="true">
-      {LAYERS.map((l, i) => <li>{pad(i + 1)} {l.name}</li>)}
-    </ol>
     <div class="progress mono" aria-hidden="true">scroll to separate</div>
-  </div>
-
-  <!-- The HUD's text for everyone it never reaches: no JavaScript, reduced motion, screen readers. -->
-  <div class="layer-text">
-    <p class="lead"><b>{INTRO.title}</b> {INTRO.text}</p>
-    <ol class="layer-list">
-      {LAYERS.map((l, i) => (
-        <li>
-          <span class="mono num">{pad(i + 1)}</span>
-          <div>
-            <h3>{l.name}</h3>
-            <span class="mono tech">{l.tech}</span>
-            <p>{l.what}</p>
-            <span class="stat"><b>{l.stat}</b> <span class="mono">{l.statText}</span></span>
-          </div>
-        </li>
-      ))}
-    </ol>
   </div>
 </section>
 
-<div class="work-after">
-  <p class="work-links mono"><a href={LINKS.live}>Live dashboard ↗</a><a href={LINKS.repo}>Repo ↗</a></p>
-  <p class="also">Also: <a href={LINKS.twitterApi}>backend-twitter-api ↗</a>, a small FastAPI service for recent posts by hashtag or user from the X API v2, with input validation, error mapping, tests and CI.</p>
-</div>
-
 <script>
-  import { INTRO, LAYERS } from '../data/anatomy';
+  import { PROJECTS } from '../data/projects';
   import { anatomyState } from '../lib/anatomy';
+  import { createWheelSwipe, stepIndex, swipeDirection } from '../lib/carousel';
 
   const stage = document.getElementById('stage');
-  // Reduced motion: never add .js, so the CSS keeps the static stack and the plain list.
+  // Reduced motion: never add .js, so the CSS keeps the static stacks and the plain lists.
   if (stage && !matchMedia('(prefers-reduced-motion: reduce)').matches) start(stage);
 
   function start(stage: HTMLElement) {
     const one = <T extends Element>(selector: string) => stage.querySelector<T>(selector)!;
-    const stack = one<HTMLElement>('.stack');
-    const layers = [...stage.querySelectorAll<HTMLElement>('.layer')];
-    const items = [...stage.querySelectorAll<HTMLElement>('.index li')];
+    const articles = [...stage.querySelectorAll<HTMLElement>('article.project')];
+    const tabs = [...stage.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const tablist = one<HTMLElement>('[role=tablist]');
+    const sticky = one<HTMLElement>('.sticky');
+    const projectLinks = [...stage.querySelectorAll<HTMLElement>('.project-links')];
+    const prev = one<HTMLButtonElement>('.switcher button[aria-label="Previous project"]');
+    const next = one<HTMLButtonElement>('.switcher button[aria-label="Next project"]');
+    const nextLabel = one<HTMLElement>('.switcher .next-label');
+    const activeName = one<HTMLElement>('.active-name');
     const progress = one<HTMLElement>('.progress');
     const hud = one<HTMLElement>('.hud');
     const label = one<HTMLElement>('.hud .label');
@@ -86,36 +115,125 @@ const pad = (k: number) => String(k).padStart(2, '0');
     const stat = one<HTMLElement>('.hud .stat');
     const statValue = one<HTMLElement>('.hud .stat b');
     const statText = one<HTMLElement>('.hud .stat span');
-    const n = LAYERS.length;
     const pad = (k: number) => String(k).padStart(2, '0');
+    const countProjects = PROJECTS.length;
+    const wheel = createWheelSwipe();
 
-    let last = -2;
+    let active = 0;      // which project the stage shows
+    let lastLayer = -2;  // the layer the HUD was filled for
+    let stack: HTMLElement;
+    let layers: HTMLElement[];
+    let items: HTMLElement[];
+    let downX = 0, downY = 0;
+
+    function bindArticle(k: number) {
+      const a = articles[k];
+      stack = a.querySelector<HTMLElement>('.stack')!;
+      layers = [...a.querySelectorAll<HTMLElement>('.layer')];
+      items = [...a.querySelectorAll<HTMLElement>('.index li')];
+    }
+
     function render() {
       const r = stage.getBoundingClientRect();
-      const { p, explode, active } = anatomyState(-r.top / (r.height - innerHeight), n);
-      stack.style.setProperty('--p', p.toFixed(4));
-      stack.style.setProperty('--explode', explode.toFixed(4));
-      progress.textContent = active < 0 ? 'scroll to separate' : `layer ${active + 1} / ${n}`;
-      if (active === last) return;
-      last = active;
+      const n = PROJECTS[active].layers.length;
+      const s = anatomyState(-r.top / (r.height - innerHeight), n);
+      stack.style.setProperty('--p', s.p.toFixed(4));
+      stack.style.setProperty('--explode', s.explode.toFixed(4));
+      progress.textContent = s.active < 0 ? 'scroll to separate' : `layer ${s.active + 1} / ${n}`;
+      // End of a project: point the reader at the next one.
+      const hint = s.active === n - 1 && active < countProjects - 1;
+      next.classList.toggle('ready', hint);
+      nextLabel.textContent = hint ? `Next: ${PROJECTS[active + 1].name}` : '';
+      if (s.active === lastLayer) return;
+      lastLayer = s.active;
       layers.forEach((el, i) => {
-        el.classList.toggle('on', i === active);
-        el.classList.toggle('dim', active >= 0 && i !== active);
-        el.classList.toggle('above', active >= 0 && i < active);
+        el.classList.toggle('on', i === s.active);
+        el.classList.toggle('dim', s.active >= 0 && i !== s.active);
+        el.classList.toggle('above', s.active >= 0 && i < s.active);
       });
-      items.forEach((el, i) => el.classList.toggle('on', i === active));
-      const l = active < 0 ? undefined : LAYERS[active];
+      items.forEach((el, i) => el.classList.toggle('on', i === s.active));
+      const l = s.active < 0 ? undefined : PROJECTS[active].layers[s.active];
       hud.classList.toggle('intro', !l);
-      label.textContent = l ? `Layer ${pad(active + 1)} / ${pad(n)}` : INTRO.label;
-      count.textContent = l ? '' : INTRO.count;
-      title.textContent = l ? l.name : INTRO.title;
+      label.textContent = l ? `Layer ${pad(s.active + 1)} / ${pad(n)}` : PROJECTS[active].intro.label;
+      count.textContent = l ? '' : PROJECTS[active].intro.count;
+      title.textContent = l ? l.name : PROJECTS[active].intro.title;
       tech.hidden = !l;
       tech.textContent = l?.tech ?? '';
-      what.textContent = l ? l.what : INTRO.text;
+      what.textContent = l ? l.what : PROJECTS[active].intro.text;
       stat.hidden = !l;
       statValue.textContent = l?.stat ?? '';
       statText.textContent = l?.statText ?? '';
     }
+
+    // The only way the active project changes (design §5.6).
+    function select(k: number, dir: -1 | 1) {
+      if (k === active) return;
+      stage.style.setProperty('--layers', String(PROJECTS[k].layers.length));
+      const top = stage.getBoundingClientRect().top;
+      if (top < 0) scrollTo({ top: scrollY + top, behavior: 'instant' });
+      const outScene = articles[active].querySelector<HTMLElement>('.scene')!;
+      const inScene = articles[k].querySelector<HTMLElement>('.scene')!;
+      const outCls = dir > 0 ? 'slide-out-left' : 'slide-out-right';
+      const inCls = dir > 0 ? 'slide-in-from-right' : 'slide-in-from-left';
+      // A scene can hold a stale out-class from a previous switch (opacity: 0); clear all four so the
+      // incoming stack is visible and the outgoing one fades, on every switch, not just the first.
+      const slide = ['slide-in-from-left', 'slide-in-from-right', 'slide-out-left', 'slide-out-right'];
+      for (const s of [outScene, inScene]) slide.forEach((c) => s.classList.remove(c));
+      inScene.classList.add(inCls);
+      requestAnimationFrame(() => {
+        outScene.classList.add(outCls);
+        inScene.classList.remove(inCls);
+      });
+      active = k;
+      articles.forEach((a, i) => {
+        a.classList.toggle('on', i === active);
+        if (i === active) a.removeAttribute('inert');
+        else a.setAttribute('inert', '');
+      });
+      tabs.forEach((t, i) => {
+        t.setAttribute('aria-selected', String(i === active));
+        t.tabIndex = i === active ? 0 : -1;
+      });
+      projectLinks.forEach((l) => {
+        if (l.getAttribute('data-project') === PROJECTS[active].slug) l.removeAttribute('hidden');
+        else l.setAttribute('hidden', '');
+      });
+      prev.disabled = active === 0;
+      next.disabled = active === countProjects - 1;
+      activeName.textContent = PROJECTS[active].name;
+      lastLayer = -2;
+      bindArticle(k);   // render() drives the ACTIVE article's stack/layers/index, not the first project's
+      render();
+    }
+
+    prev.addEventListener('click', () => select(stepIndex(active, -1, countProjects), -1));
+    next.addEventListener('click', () => select(stepIndex(active, 1, countProjects), 1));
+    tabs.forEach((t, k) => t.addEventListener('click', () => select(k, k > active ? 1 : -1)));
+    tablist.addEventListener('keydown', (e: Event) => {
+      const from = tabs.findIndex((t) => t === e.target);
+      if (from < 0) return;
+      const key = (e as KeyboardEvent).key;
+      let nk: number | null = null;
+      if (key === 'ArrowRight') nk = Math.min(countProjects - 1, from + 1);
+      else if (key === 'ArrowLeft') nk = Math.max(0, from - 1);
+      else if (key === 'Home') nk = 0;
+      else if (key === 'End') nk = countProjects - 1;
+      if (nk === null) return;
+      select(nk, nk >= from ? 1 : -1);
+      tabs[nk].focus();
+    });
+    sticky.addEventListener('pointerdown', (e: Event) => {
+      downX = (e as PointerEvent).clientX; downY = (e as PointerEvent).clientY;
+    });
+    sticky.addEventListener('pointerup', (e: Event) => {
+      const dir = swipeDirection((e as PointerEvent).clientX - downX, (e as PointerEvent).clientY - downY);
+      if (dir !== 0) select(stepIndex(active, dir, countProjects), dir);
+    });
+    stage.addEventListener('wheel', (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault();
+      const dir = wheel(e.deltaX, e.deltaY, e.timeStamp);
+      if (dir !== 0) select(stepIndex(active, dir, countProjects), dir);
+    }, { passive: false });
 
     let ticking = false;
     addEventListener('scroll', () => {
@@ -124,6 +242,13 @@ const pad = (k: number) => String(k).padStart(2, '0');
       requestAnimationFrame(() => { ticking = false; render(); });
     }, { passive: true });
     addEventListener('resize', render);
+    bindArticle(0);
+    articles.forEach((a, i) => {
+      if (i === 0) a.classList.add('on');
+      else a.setAttribute('inert', '');
+    });
+    prev.disabled = true;
+    one<HTMLElement>('.switcher').removeAttribute('hidden');
     stage.classList.add('js');
     render();
   }
@@ -138,13 +263,52 @@ const pad = (k: number) => String(k).padStart(2, '0');
   .anatomy-head h2 em { color: var(--accent); }
   .anatomy-head p { margin: 0; color: var(--muted); max-width: 42ch; align-self: end; }
 
-  /* Static by default; .js (added by the script) turns on the scroll-driven stage. */
+  /* Static by default; .js (added by the script) turns on the scroll-driven sticky stage. */
   .anatomy { position: relative; }
-  .sticky { position: relative; height: 100vh; overflow: hidden; }
-  .js.anatomy { height: 520vh; }
-  .js .sticky { position: sticky; top: 0; }
+  .js.anatomy { height: calc(100vh + var(--layers) * 60vh); }
+  /* pan-y: vertical scrolling stays native; a sideways swipe on the stage switches projects. */
+  .js .sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; touch-action: pan-y; }
 
-  .scene { position: absolute; inset: 0; display: grid; place-items: center; perspective: 2200px; }
+  /* Every project is in the page: stacked down the page when static, layered on the stage with JS. */
+  .js .project { position: absolute; inset: 0; }
+  .js .project:not(.on) { display: none; }
+
+  .project-name { margin: 0; padding: 56px var(--pad-x) 0; font-weight: 500; font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -.02em; }
+  .scene { height: 100vh; display: grid; place-items: center; perspective: 2200px; }
+  .js .scene { position: absolute; inset: 0; height: auto; }
+  /* Switching slides: transforms on .scene only — .stack and .layer keep their 3D. */
+  .js .scene { transition: transform .45s cubic-bezier(.2, .7, .2, 1), opacity .45s; }
+  .slide-in-from-left, .slide-out-left { transform: translateX(-8%); opacity: 0; }
+  .slide-in-from-right, .slide-out-right { transform: translateX(8%); opacity: 0; }
+
+  /* The switcher only exists in JS mode, below the fixed nav. */
+  .switcher { display: none; }
+  .js .switcher:not([hidden]) {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px;
+    padding: 76px var(--pad-x) 4px;
+    /* The .scene is position:absolute inset:0 and would otherwise paint over the switcher and eat its clicks. */
+    position: relative; z-index: 10;
+  }
+  .switcher button {
+    background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 99px;
+    padding: 8px 12px; cursor: pointer;
+  }
+  .switcher button:disabled { opacity: .4; cursor: default; }
+  .switcher button:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    display: flex; gap: 8px; align-items: baseline; white-space: nowrap;
+    border-color: transparent; color: var(--muted);
+  }
+  .tab .num { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+  .tab[aria-selected="true"] { border-color: var(--line); color: var(--ink); background: color-mix(in srgb, var(--paper) 60%, transparent); }
+  .tab[aria-selected="true"] .num { color: var(--accent); }
+  .next-label { margin-left: 10px; color: var(--accent); }
+  .active-name { display: none; color: var(--muted); max-width: 44vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .project-links { display: none; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  .project-links:not([hidden]) { display: flex; }
+  .project-links a { text-decoration: none; }
+
   .stack {
     --tilt: 57deg; --spin: calc(-45deg + var(--p, 0) * 12deg);
     position: relative; width: min(34vh, 280px); height: min(34vh, 280px);
@@ -209,7 +373,7 @@ const pad = (k: number) => String(k).padStart(2, '0');
   .js .progress { display: block; position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); color: var(--muted); }
 
   /* The layers as text: shown when the stage is static, kept for screen readers when it moves. */
-  .layer-text { padding: 0 var(--pad-x) 40px; }
+  .project-text { padding: 0 var(--pad-x) 40px; }
   .lead { margin: 0 0 24px; max-width: 60ch; color: var(--muted); }
   .lead b { font-weight: 500; color: var(--ink); }
   .layer-list { list-style: none; margin: 0; padding: 0; }
@@ -218,20 +382,16 @@ const pad = (k: number) => String(k).padStart(2, '0');
     border-top: 1px solid var(--line);
   }
   .layer-list .num { color: var(--muted); padding-top: 5px; }
-  .layer-list h3 { margin: 0; font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
+  .layer-list h4 { margin: 0; font-weight: 500; font-size: 20px; letter-spacing: -.01em; }
   .layer-list .tech { display: block; margin: 4px 0 6px; color: var(--accent); }
   .layer-list p { margin: 0 0 8px; color: var(--muted); max-width: 60ch; }
   .layer-list .stat { color: var(--muted); }
   .layer-list .stat b { font-weight: 500; color: var(--ink); }
-  .js .layer-text {
+  .work-links { display: flex; gap: 28px; flex-wrap: wrap; margin: 28px 0 0; }
+  .js .project-name, .js .project-text {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap;
   }
-
-  .work-after { padding: 40px var(--pad-x) 96px; }
-  .work-links { display: flex; gap: 28px; flex-wrap: wrap; margin: 0; }
-  .also { margin: 16px 0 0; color: var(--muted); max-width: 60ch; }
-  .also a { color: var(--ink); }
 
   @media (max-width: 860px) {
     .anatomy-head { grid-template-columns: 1fr; }
@@ -242,5 +402,14 @@ const pad = (k: number) => String(k).padStart(2, '0');
     .scene { place-items: start center; padding-top: 14vh; }
     .tag span::before { width: 18px; }
     .layer-list li { grid-template-columns: 1fr; gap: 4px; }
+  }
+  /* Small phones: the tabs keep their numbers, the active project's name sits beside them. */
+  @media (max-width: 560px) {
+    .tab .name {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .tab { padding: 8px 10px; }
+    .active-name { display: block; }
+    .active-name::before { content: "·"; margin-right: 8px; }
   }
 </style>

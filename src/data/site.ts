@@ -9,9 +9,6 @@ export const SITE = {
 export const LINKS = {
   linkedin: 'https://www.linkedin.com/in/jirawat-janthong',
   github: 'https://github.com/FUIJI',
-  repo: 'https://github.com/FUIJI/stock-streaming',
-  live: 'https://stock-streaming.vercel.app',
-  twitterApi: 'https://github.com/FUIJI/backend-twitter-api',
   resume: '/resume.pdf',
 };
 
