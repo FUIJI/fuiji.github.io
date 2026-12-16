@@ -264,7 +264,8 @@ The copy is approved as it stands in the prototype; the owner approved it on 202
 
 ### 5.7 Contact
 
-- **Headline:** "Running models on *your own hardware?* Let's talk."
+- **Heading:** a small "Contact" label in the mono label style. The headline "Running models on your
+  own hardware? Let's talk." was removed (owner, 2026-12-16).
 - **Links:**
   - LinkedIn (`linkedin.com/in/jirawat-janthong`)
   - GitHub (`github.com/FUIJI`)

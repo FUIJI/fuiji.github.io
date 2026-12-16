@@ -33,10 +33,13 @@ describe('about', () => {
 });
 
 describe('contact', () => {
-  test('is a footer outside main, with the headline and links', () => {
+  test('is a footer outside main, labelled Contact, with the links', () => {
     expect(doc().querySelector('footer#contact')).not.toBeNull();
     expect(doc().querySelector('main #contact')).toBeNull();
-    expect(text(doc().querySelector('#contact h2'))).toBe("Running models on your own hardware? Let's talk.");
+    const heading = doc().querySelector('#contact h2');
+    expect(text(heading)).toBe('Contact');
+    expect(heading?.classList.contains('mono')).toBe(true);
+    expect(readHtml('index.html')).not.toContain('own hardware');
     expect(hrefs('#contact a')).toEqual(expect.arrayContaining([LINKS.linkedin, LINKS.github, '/resume.pdf']));
   });
 
