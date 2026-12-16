@@ -66,8 +66,10 @@ describe('anatomy stage (server HTML)', () => {
 
 // Runs the page's built module scripts against the built HTML, with the stage scrolled to progress `p`.
 // `top` overrides the stage's viewport top (for the jump-to-stage-start test); `scrollY` is the
-// page's scroll position the script reads when it calls scrollTo.
-function runScripts(p: number, { reducedMotion = false, scrollY = 0, top }: { reducedMotion?: boolean; scrollY?: number; top?: number } = {}) {
+// page's scroll position the script reads when it calls scrollTo. With `frames: 'manual'`,
+// requestAnimationFrame callbacks wait for `flush()`, as two switches inside one frame would.
+type RunOptions = { reducedMotion?: boolean; scrollY?: number; top?: number; frames?: 'sync' | 'manual' };
+function runScripts(p: number, { reducedMotion = false, scrollY = 0, top, frames = 'sync' }: RunOptions = {}) {
   const vh = 800;
   const win = new Window({
     innerWidth: 1280, innerHeight: vh,
@@ -82,6 +84,9 @@ function runScripts(p: number, { reducedMotion = false, scrollY = 0, top }: { re
   stage.getBoundingClientRect = () => ({ top: stageTop, height }) as DOMRect;
   const listeners: Record<string, (e?: Event) => void> = {};
   const scrollTo = vi.fn();
+  const queued: (() => void)[] = [];
+  const raf = (cb: () => void) => { if (frames === 'manual') queued.push(cb); else cb(); return 0; };
+  const flush = () => { for (const cb of queued.splice(0)) cb(); };
   const sources = [...document.querySelectorAll('script[type="module"][src]')].map((s) => s.getAttribute('src')!);
   expect(sources.length).toBeGreaterThan(0);
   for (const src of sources) {
@@ -90,7 +95,7 @@ function runScripts(p: number, { reducedMotion = false, scrollY = 0, top }: { re
       document,
       () => ({ matches: reducedMotion }),
       (type: string, fn: (e?: Event) => void) => { listeners[type] = fn; },
-      (cb: () => void) => { cb(); return 0; },
+      raf,
       vh, scrollY, scrollTo,
     );
   }
@@ -101,11 +106,14 @@ function runScripts(p: number, { reducedMotion = false, scrollY = 0, top }: { re
   const asDom = (e: unknown) => e as unknown as Event;
   const click = (selector: string) => { (stage.querySelector(selector)! as HTMLElement).click(); };
   const key = (selector: string, k: string) => stage.querySelector(selector)!.dispatchEvent(asDom(new win.KeyboardEvent('keydown', { key: k, bubbles: true })));
-  const swipe = (x0: number, y0: number, x1: number, y1: number) => {
-    const sticky = stage.querySelector('.sticky')!;
-    sticky.dispatchEvent(asDom(new win.MouseEvent('pointerdown', { clientX: x0, clientY: y0, bubbles: true })));
-    sticky.dispatchEvent(asDom(new win.MouseEvent('pointerup', { clientX: x1, clientY: y1, bubbles: true })));
+  type PointerOptions = { pointerType?: string; pointerId?: number; isPrimary?: boolean };
+  const pointer = (type: 'pointerdown' | 'pointerup' | 'pointercancel', x: number, y: number, { pointerType = 'touch', pointerId = 1, isPrimary = true }: PointerOptions = {}) =>
+    stage.querySelector('.sticky')!.dispatchEvent(asDom(new win.PointerEvent(type, { clientX: x, clientY: y, pointerId, pointerType, isPrimary, bubbles: true })));
+  const swipe = (x0: number, y0: number, x1: number, y1: number, pointerType = 'touch') => {
+    pointer('pointerdown', x0, y0, { pointerType });
+    pointer('pointerup', x1, y1, { pointerType });
   };
+  const transitionEnd = (el: Element) => el.dispatchEvent(asDom(new win.Event('transitionend', { bubbles: true })));
   const wheel = (dx: number, dy: number) => {
     const e = new win.WheelEvent('wheel', { deltaX: dx, deltaY: dy, bubbles: true, cancelable: true });
     stage.dispatchEvent(asDom(e));
@@ -114,7 +122,7 @@ function runScripts(p: number, { reducedMotion = false, scrollY = 0, top }: { re
   const setProgress = (q: number) => { stageTop = -q * (height - vh); listeners.scroll?.(); };
   return {
     stage, hud, classes, explode: (first().querySelector('.stack') as HTMLElement).style.getPropertyValue('--explode'),
-    click, key, swipe, wheel, setProgress, scrollTo,
+    click, key, pointer, swipe, transitionEnd, wheel, setProgress, scrollTo, flush,
     activeElement: () => stage.ownerDocument!.activeElement,
   };
 }
@@ -244,6 +252,88 @@ describe('switching projects (built script)', () => {
     expect(events.every((e) => e.defaultPrevented)).toBe(true);
     expect(stage.querySelector('#work-backend-twitter-api')?.classList.contains('on')).toBe(true);
     expect(wheel(0, 80).defaultPrevented).toBe(false);
+  });
+
+  test('a mouse drag over the stage does not switch (it selects text)', () => {
+    const { stage, swipe } = runScripts(0);
+    swipe(300, 400, 200, 410, 'mouse');
+    expect(stage.querySelector('#work-stock-streaming')?.classList.contains('on')).toBe(true);
+  });
+
+  test('a pointerup whose pointerdown the stage never saw does not switch', () => {
+    const { stage, swipe, pointer } = runScripts(0);
+    swipe(300, 400, 300, 400);       // a tap: the gesture ends here
+    pointer('pointerup', 200, 410);  // a press that began outside the stage
+    expect(stage.querySelector('#work-stock-streaming')?.classList.contains('on')).toBe(true);
+  });
+
+  test('a touch the browser took over as a scroll (pointercancel) does not switch', () => {
+    const { stage, pointer } = runScripts(0);
+    pointer('pointerdown', 300, 400);
+    pointer('pointercancel', 300, 400);
+    pointer('pointerup', 200, 410);
+    expect(stage.querySelector('#work-stock-streaming')?.classList.contains('on')).toBe(true);
+  });
+
+  test('a second finger makes it a pinch, not a swipe', () => {
+    const { stage, pointer } = runScripts(0);
+    pointer('pointerdown', 300, 400);
+    pointer('pointerdown', 320, 420, { pointerId: 2, isPrimary: false });
+    pointer('pointerup', 200, 410, { pointerId: 2, isPrimary: false });
+    pointer('pointerup', 200, 410);
+    expect(stage.querySelector('#work-stock-streaming')?.classList.contains('on')).toBe(true);
+  });
+
+  test('two switches inside one frame leave the active stack visible', () => {
+    const { stage, click, flush } = runScripts(0, { frames: 'manual' });
+    click('.switcher .next');
+    click('.switcher .prev');
+    flush();
+    expect([...stage.querySelector('#work-stock-streaming .scene')!.classList]).toEqual(['scene']);
+  });
+
+  test('the outgoing project stays on screen while it slides out, then goes', () => {
+    const { stage, click, flush, transitionEnd } = runScripts(0, { frames: 'manual' });
+    click('.switcher .next');
+    flush();
+    const out = stage.querySelector('#work-stock-streaming')!;
+    expect(out.classList.contains('leaving')).toBe(true);
+    expect(out.querySelector('.scene')?.classList.contains('slide-out-left')).toBe(true);
+    transitionEnd(out.querySelector('.layer')!);  // a slab's own transition bubbling up is not the slide
+    expect(out.classList.contains('leaving')).toBe(true);
+    transitionEnd(out.querySelector('.scene')!);
+    expect(out.classList.contains('leaving')).toBe(false);
+    expect(stage.querySelectorAll('article.project.leaving')).toHaveLength(0);
+  });
+
+  test('the end of a slide in does not hide a project that is about to slide out', () => {
+    const { stage, click, flush, transitionEnd } = runScripts(0, { frames: 'manual' });
+    click('.switcher .next');
+    flush();
+    click('.switcher .prev');
+    const twitter = stage.querySelector('#work-backend-twitter-api')!;
+    transitionEnd(twitter.querySelector('.scene')!);  // its slide in ends before the frame starts its slide out
+    expect(twitter.classList.contains('leaving')).toBe(true);
+    flush();
+    transitionEnd(twitter.querySelector('.scene')!);
+    expect(twitter.classList.contains('leaving')).toBe(false);
+  });
+
+  test('switching back mid-slide leaves only the project just left leaving', () => {
+    const { stage, click } = runScripts(0);
+    click('.switcher .next');
+    click('.switcher .prev');
+    expect([...stage.querySelectorAll('article.project.leaving')].map((a) => a.id)).toEqual(['work-backend-twitter-api']);
+    expect(stage.querySelector('#work-stock-streaming')?.classList.contains('leaving')).toBe(false);
+  });
+
+  test('each project is a focusable tabpanel labelled by its tab once the script runs, and a plain article without it', () => {
+    const { stage } = runScripts(0);
+    const articles = [...stage.querySelectorAll('article.project')];
+    expect(articles.map((a) => a.getAttribute('role'))).toEqual(PROJECTS.map(() => 'tabpanel'));
+    expect(articles.map((a) => a.getAttribute('aria-labelledby'))).toEqual(PROJECTS.map((p) => `tab-${p.slug}`));
+    expect(articles.map((a) => a.getAttribute('tabindex'))).toEqual(PROJECTS.map(() => '0'));
+    expect([...doc().querySelectorAll('#stage article.project[role]')]).toHaveLength(0);
   });
 });
 
